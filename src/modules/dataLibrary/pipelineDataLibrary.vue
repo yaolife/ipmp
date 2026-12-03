@@ -110,13 +110,13 @@
                   </div>
                   <div class="curve-table-wrap">
                     <table class="material-curve-table">
-                      <thead><tr><th class="condition-column">尺寸/厚度 (mm)</th><th v-for="temperature in property.temperatures" :key="temperature">{{ temperature }}℃</th></tr></thead>
+                      <thead><tr><th class="condition-column">尺寸/厚度 (mm)</th><th v-for="temperature in mechanicalTemperatures(property)" :key="temperature">{{ temperature }}℃</th></tr></thead>
                       <tbody>
                         <tr v-for="(row, rowIndex) in curveRows(property.key)" :key="property.key + '-' + rowIndex">
                           <td class="condition-column"><el-input v-input-check="{ maxLength: 32, kind: 'expression' }" :value="row && row.sizeCondition" size="mini" placeholder="通用" @input="setSizeCondition(row, $event)" @change="validateSizeCondition(row)" maxlength="32"></el-input></td>
-                          <td v-for="temperature in property.temperatures" :key="temperature"><el-input-number v-input-check="{ maxLength: 32, kind: 'number' }" :value="getCurveCell(row, temperature)" size="mini" :controls="false" :precision="3" placeholder="" @input="setCurveCell(row, temperature, $event)" maxlength="32"></el-input-number></td>
+                          <td v-for="temperature in mechanicalTemperatures(property)" :key="temperature"><el-input-number v-input-check="{ maxLength: 32, kind: 'number' }" :value="getCurveCell(row, temperature)" size="mini" :controls="false" :precision="3" placeholder="" @input="setCurveCell(row, temperature, $event)" maxlength="32"></el-input-number></td>
                         </tr>
-                        <tr v-if="!curveRows(property.key).length"><td :colspan="property.temperatures.length + 1" class="curve-empty">暂无数据行，点击“添加行”维护</td></tr>
+                        <tr v-if="!curveRows(property.key).length"><td :colspan="mechanicalTemperatures(property).length + 1" class="curve-empty">暂无数据行，点击“添加行”维护</td></tr>
                       </tbody>
                     </table>
                   </div>
@@ -134,11 +134,11 @@
               <template v-if="materialTab === 'thermal'">
                 <el-alert type="info" :closable="false" show-icon title="按材料温度录入热膨胀系数、导热系数和密度。空单元格表示该温度点没有数据。" class="curve-help"></el-alert>
                 <div class="curve-section">
-                  <div class="curve-section-heading"><div><strong>热物性</strong><span>α：×10⁻⁶/℃；k：W/(m·℃)；ρ：kg/m³</span></div></div>
+                  <div class="curve-section-heading"><div><strong>热物性</strong><span>α：×10⁻⁶/℃；B：mm/m（20℃基准）；k：W/(m·℃)；ρ：kg/m³</span></div></div>
                   <div class="curve-table-wrap">
                     <table class="material-curve-table">
-                      <thead><tr><th class="condition-column">参数</th><th v-for="temperature in thermalTemperatures" :key="temperature">{{ temperature }}℃</th></tr></thead>
-                      <tbody><tr v-for="property in thermalProperties" :key="property.key"><th class="condition-column">{{ property.label }}</th><td v-for="temperature in thermalTemperatures" :key="temperature"><el-input-number v-input-check="{ maxLength: 32, kind: 'number' }" :value="getThermalCell(property.key, temperature)" size="mini" :controls="false" :precision="3" placeholder="" @input="setThermalCell(property.key, temperature, $event)" maxlength="32"></el-input-number></td></tr></tbody>
+                      <thead><tr><th class="condition-column">参数</th><th v-for="temperature in thermalAxis" :key="temperature">{{ temperature }}℃</th></tr></thead>
+                      <tbody><tr v-for="property in thermalProperties" :key="property.key"><th class="condition-column">{{ property.label }}</th><td v-for="temperature in thermalAxis" :key="temperature"><el-input-number v-input-check="{ maxLength: 32, kind: 'number' }" :value="getThermalCell(property.key, temperature)" size="mini" :controls="false" :precision="3" placeholder="" @input="setThermalCell(property.key, temperature, $event)" maxlength="32"></el-input-number></td></tr></tbody>
                     </table>
                   </div>
                   <div class="curve-preview">
@@ -155,8 +155,8 @@
                   <div class="curve-section-heading"><div><strong>弹性模量 E（Pa）</strong><span>ASME BPVC Section II Part D · Table TM-1</span></div></div>
                   <div class="curve-table-wrap">
                     <table class="material-curve-table">
-                      <thead><tr><th class="condition-column">参数</th><th v-for="temperature in elasticTemperatures" :key="temperature">{{ temperature }}℃</th></tr></thead>
-                      <tbody><tr><th class="condition-column">E (Pa)</th><td v-for="temperature in elasticTemperatures" :key="temperature"><el-input-number v-input-check="{ maxLength: 32, kind: 'number' }" :value="getElasticCell(temperature)" size="mini" :controls="false" :precision="3" placeholder="" @input="setElasticCell(temperature, $event)" maxlength="32"></el-input-number></td></tr></tbody>
+                      <thead><tr><th class="condition-column">参数</th><th v-for="temperature in elasticAxis" :key="temperature">{{ temperature }}℃</th></tr></thead>
+                      <tbody><tr><th class="condition-column">E (Pa)</th><td v-for="temperature in elasticAxis" :key="temperature"><el-input-number v-input-check="{ maxLength: 32, kind: 'number' }" :value="getElasticCell(temperature)" size="mini" :controls="false" :precision="3" placeholder="" @input="setElasticCell(temperature, $event)" maxlength="32"></el-input-number></td></tr></tbody>
                     </table>
                   </div>
                   <div class="curve-preview">
@@ -165,6 +165,10 @@
                   </div>
                 </div>
               </template>
+            </el-tab-pane>
+            <el-tab-pane label="疲劳曲线" name="fatigue" lazy>
+              <material-fatigue-curve-editor v-if="materialTab === 'fatigue' && !materialDetailLoading"
+                v-model="form.fatigueCurve" :elastic-values="form.elasticModulusCurveValues"></material-fatigue-curve-editor>
             </el-tab-pane>
           </el-tabs>
         </template>
@@ -200,6 +204,8 @@
 
 <script>
 import api from "./api";
+import MaterialFatigueCurveEditor from "./components/MaterialFatigueCurveEditor";
+import { emptyFatigueCurve } from "./fatigueCurve";
 import queryForm from "@/components/common/queryForm";
 import { calcHeight, throttle } from "@/utils/funcUtil";
 
@@ -254,6 +260,7 @@ const columnMinWidth = label => {
   return Math.max(100, Math.ceil(width));
 };
 const newMaterialForm = () => ({
+  fatigueCurve: emptyFatigueCurve(),
   mechanicalCurveRows: {
     s: [{ sizeCondition: null, values: emptyValues(TEMPERATURE_AXES.s) }],
     sm: [{ sizeCondition: null, values: emptyValues(TEMPERATURE_AXES.sm) }],
@@ -297,12 +304,13 @@ const normalizeMaterialForm = source => {
     target.elasticModulusCurveValues = newMaterialForm().elasticModulusCurveValues;
   }
   target.elasticModulusCurveValues = Object.assign({}, emptyValues(TEMPERATURE_AXES.elastic), target.elasticModulusCurveValues || {});
+  target.fatigueCurve = Object.assign(emptyFatigueCurve(), parseStructure(target.fatigueCurve) || {});
   return target;
 };
 
 export default {
   name: "PipelineDataLibrary",
-  components: { queryForm },
+  components: { queryForm, MaterialFatigueCurveEditor },
   data() {
     return {
       libraryType: this.$route.meta && this.$route.meta.libraryType || "material",
@@ -338,6 +346,7 @@ export default {
       ],
       thermalProperties: [
         { key: "alpha", label: "热膨胀系数 α (×10⁻⁶/℃)", precision: 5 },
+        { key: "expansion", label: "线膨胀量 B (mm/m，20℃基准)", precision: 5 },
         { key: "conductivity", label: "导热系数 k (W/(m·℃))", precision: 5 },
         { key: "density", label: "密度 ρ (kg/m³)", precision: 3 }
       ],
@@ -346,6 +355,13 @@ export default {
     };
   },
   computed: {
+    thermalAxis() {
+      const values = this.form && this.form.thermalCurveValues || {};
+      return this.mergeTemperatureAxis(this.thermalTemperatures, Object.keys(values).map(key => values[key]));
+    },
+    elasticAxis() {
+      return this.mergeTemperatureAxis(this.elasticTemperatures, [this.form && this.form.elasticModulusCurveValues]);
+    },
     // 运行工况新增和编辑都校验匹配标识，其他业务字段仍保持可选。
     operatingRules() {
       if (this.libraryType !== "operating") return {};
@@ -422,6 +438,18 @@ export default {
     window.removeEventListener("resize", this.throttleFunc);
   },
   methods: {
+    /** 展示已导入的原始温度档位，避免固定表头隐藏原型数据；不重采样或改写数值。 */
+    mergeTemperatureAxis(defaults, curves) {
+      const keys = new Set((defaults || []).map(String));
+      (curves || []).forEach(values => Object.keys(values || {}).forEach(key => keys.add(key)));
+      return Array.from(keys).sort((a,b) => {
+        const numeric = value => Number(String(value).split("~")[0]);
+        return numeric(a) - numeric(b);
+      });
+    },
+    mechanicalTemperatures(property) {
+      return this.mergeTemperatureAxis(property.temperatures, this.curveRows(property.key).map(row => row.values));
+    },
     // 机组编号仅在列表展示时转换名称，筛选和保存仍使用数字编号。
     formatUnitNo(row, column, value) {
       return value === null || value === undefined || value === "" ? "-" : value + "号机";

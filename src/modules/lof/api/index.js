@@ -13,6 +13,11 @@ function unwrap(res) {
 const PIPE_DIRECTORY_TYPE = 0;
 
 export default {
+    pageLofSegmentOptions: function(params) {
+        return axios.post('/model-resource-directories/lof-segments/page', params, {
+            apiTitle: '分页搜索LOF管段选项'
+        }).then(unwrap);
+    },
     pageLedger: function(params) {
         return axios.post(lofLedgerBaseUrl + '/page', params, {
             apiTitle: '分页查询 LOF 三维台账'

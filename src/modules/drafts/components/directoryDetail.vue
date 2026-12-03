@@ -828,7 +828,7 @@
             :key="'dir-' + directoryId"
             :active="activeTab === 'monitor'"
             :point-keyword="form.nodeName"
-            :extra-keyword="form.pipeStandardKks"
+            :extra-keyword="form.nodeName"
           ></online-monitor>
         </el-tab-pane>
         <el-tab-pane name="sap">
@@ -882,6 +882,7 @@
 </template>
 
 <script>
+import { componentLofSections, emptyLofDetailFields, lofDetailPayload } from "@/modules/drafts/components/lofDetailFields";
 import api from "../api";
 import OnlineMonitor from "@/modules/onlineMonitor/OnlineMonitor.vue";
 import SapRelatedData from "./SapRelatedData.vue";
@@ -918,11 +919,6 @@ function getDefaultLofSections() {
     {
       title: "lang.lof_pipe_params",
       fields: [
-        {
-          key: "pipeStandardKks", maxLength: 255, maxBytes: 255,
-          label: "lang.pipe_standard_kks",
-          placeholder: "如 P-273-12.5-316LN"
-        },
         { key: "outerDiameter", maxLength: 32, label: "lang.pipe_outer_diameter_mm", type: "number" },
         { key: "wallThickness", maxLength: 32, label: "lang.pipe_wall_thickness_mm", type: "number" },
         { key: "material", maxLength: 128, maxBytes: 128, label: "lang.standard_material", placeholder: "如 316LN / 碳钢" },
@@ -1146,13 +1142,13 @@ const TabSvg = {
 
 function emptyForm() {
   return {
+    ...emptyLofDetailFields(),
     nodeName: "",
     specCode: "",
     pipelineName: "",
     componentType: "",
     name: "",
     kksCode: "",
-    pipeStandardKks: "",
     pipelineNo: "",
     isoCode: "",
     levelNo: "",
@@ -1311,7 +1307,6 @@ export default {
           type: "select",
           disabled: true
         },
-        { key: "pipeStandardKks", maxLength: 255, maxBytes: 255, label: "lang.kks_code" },
         { key: "specCode", maxLength: 128, maxBytes: 128, label: "lang.spec_code" }
       ],
       locationFields: [
@@ -1348,11 +1343,14 @@ export default {
     },
     lofSections() {
       const layout = this.lofLayout;
-      if (layout === "pipe") return getPipeLofSections();
-      if (layout === "rigid") return getRigidLofSections();
-      if (layout === "weld") return getWeldLofSections();
-      if (layout === "thermowell") return getThermowellLofSections();
-      return getDefaultLofSections();
+      let sections;
+      if (layout === "pipe") sections = getPipeLofSections();
+      else if (layout === "rigid") sections = getRigidLofSections();
+      else if (layout === "weld") sections = getWeldLofSections();
+      else if (layout === "thermowell") sections = getThermowellLofSections();
+      else sections = getDefaultLofSections();
+      if ([22, 23].indexOf(Number(this.form.componentType)) >= 0) sections = [];
+      return sections.concat(componentLofSections(this.form.componentType));
     },
     yesNoOptions() {
       return [
@@ -1519,6 +1517,7 @@ export default {
       return code === 0 || code === "0";
     },
     getFieldOptions(item) {
+      if (item && Array.isArray(item.options)) return item.options;
       if (item.options === "frequencySupport") return frequencySupportOptions;
       if (item.key === "componentType") return this.componentTypeOptions;
       if (item.options === "yesNo") return this.yesNoOptions;
@@ -1545,9 +1544,6 @@ export default {
       if (!form.pipelineName) form.pipelineName = detail.pipelineName || "";
       if (!form.nodeName) form.nodeName = detail.nodeName || "";
       if (!form.specCode) form.specCode = detail.specCode || "";
-      if (!form.pipeStandardKks) {
-        form.pipeStandardKks = detail.pipeStandardKks || detail.kksCode || "";
-      }
       if (form.maxVelocity === "" || form.maxVelocity == null) {
         form.maxVelocity = this.normalizeText(
           detail.maxVelocity != null ? detail.maxVelocity : detail.flowVelocity
@@ -2067,6 +2063,7 @@ export default {
     buildUpdatePayload() {
       const form = this.form || {};
       return {
+        ...lofDetailPayload(form),
         id: this.detail.id || this.directoryId,
         pipelineNo: this.toText(form.pipelineNo),
         pipelineName: this.toText(form.pipelineName),
@@ -2084,7 +2081,6 @@ export default {
         operatingTemperature: this.toNumber(form.operatingTemperature),
         isoCode: this.toText(form.isoCode),
         componentType: this.toInteger(form.componentType),
-        pipeStandardKks: this.toText(form.pipeStandardKks),
         fluidDensity: this.toNumber(form.fluidDensity),
         maxVelocity: this.toNumber(
           form.maxVelocity !== "" && form.maxVelocity != null

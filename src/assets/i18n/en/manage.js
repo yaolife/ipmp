@@ -407,7 +407,6 @@ export const lang = {
   lof_operate_condition: 'Operating Condition (C1~C4 / Incentives)',
   lof_incentive_flags: 'LOF Incentive Flags',
   lof_weld_info: 'Weld and Manufacturing',
-  pipe_standard_kks: 'Standard Pipe KKS',
   standard_material: 'Standard Material',
   medium_type: 'Medium Type',
   fluid_density: 'Fluid Density (kg/m³)',

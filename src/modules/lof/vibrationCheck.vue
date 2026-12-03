@@ -10,22 +10,8 @@
             <div class="form-row form-row-3">
               <div class="form-group">
                 <label>管段选择</label>
-                <el-select v-input-check="{ maxLength: 255 }"
-                  v-model="segmentId"
-                  filterable
-                  clearable
-                  placeholder="请选择管段"
-                  size="small"
-                  style="width: 100%"
-                  @change="onSegmentChange"
-                >
-                  <el-option
-                    v-for="item in segments"
-                    :key="item.id"
-                    :label="segmentLabel(item)"
-                    :value="item.id"
-                  ></el-option>
-                </el-select>
+                <lof-segment-select v-model="segmentId" :selected="currentSegment"
+                  @selected="rememberSegmentOption" @change="onSegmentChange"></lof-segment-select>
               </div>
               <div class="form-group">
                 <label>KKS 编码</label>
@@ -74,37 +60,37 @@
                 <div class="form-row form-row-equal-4">
                   <div class="form-group">
                     <label>外径 Do (mm)</label>
-                    <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="form.Do[index]" @input="scheduleCalc" maxlength="32">
+                    <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="form.Do[index]" @input="scheduleCalc" maxlength="32">
                   </div>
                   <div class="form-group">
                     <label>壁厚 tp (mm)</label>
-                    <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="form.tp[index]" @input="scheduleCalc" maxlength="32">
+                    <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="form.tp[index]" @input="scheduleCalc" maxlength="32">
                   </div>
                   <div class="form-group">
                     <label>长度 Lp (mm)</label>
-                    <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="1" v-model.number="form.Lp[index]" @input="scheduleCalc" maxlength="32">
+                    <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="1" v-model.number="form.Lp[index]" @input="scheduleCalc" maxlength="32">
                   </div>
                   <div class="form-group">
                     <label>阀门集中质量 mv (kg)</label>
-                    <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="form.mv[index]" @input="scheduleCalc" maxlength="32">
+                    <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="form.mv[index]" @input="scheduleCalc" maxlength="32">
                   </div>
                 </div>
                 <div class="form-row form-row-equal-4">
                   <div class="form-group">
                     <label>管材密度 ρp (kg/m³)</label>
-                    <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="1" v-model.number="form.rho_p[index]" @input="scheduleCalc" maxlength="32">
+                    <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="1" v-model.number="form.rho_p[index]" @input="scheduleCalc" maxlength="32">
                   </div>
                   <div class="form-group">
                     <label>流体密度 ρf (kg/m³)</label>
-                    <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="form.rho_f[index]" @input="scheduleCalc" maxlength="32">
+                    <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="form.rho_f[index]" @input="scheduleCalc" maxlength="32">
                   </div>
                   <div class="form-group">
                     <label>保温层密度 ρin (kg/m³)</label>
-                    <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="1" v-model.number="form.rho_in[index]" @input="scheduleCalc" maxlength="32">
+                    <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="1" v-model.number="form.rho_in[index]" @input="scheduleCalc" maxlength="32">
                   </div>
                   <div class="form-group">
                     <label>保温层厚度 tin (mm)</label>
-                    <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="form.tin[index]" @input="scheduleCalc" maxlength="32">
+                    <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="form.tin[index]" @input="scheduleCalc" maxlength="32">
                   </div>
                 </div>
               </div>
@@ -140,11 +126,11 @@
               <div class="form-row form-row-equal-4">
                 <div class="form-group">
                   <label>运行温度 (℃)</label>
-                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="form.operatingTemp" @input="scheduleCalc" maxlength="32">
+                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="form.operatingTemp" @input="scheduleCalc" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>运行温度下疲劳极限 Sa_T (MPa)</label>
-                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="form.Sa_T" @input="scheduleCalc" maxlength="32">
+                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="form.Sa_T" @input="scheduleCalc" maxlength="32">
                 </div>
                 <div class="form-group"></div>
                 <div class="form-group"></div>
@@ -171,11 +157,11 @@
               <div class="form-row form-row-equal-4">
                 <div class="form-group">
                   <label>实测峰值速度 Vpk(test) (mm/s)</label>
-                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="form.measuredPeak" @input="scheduleCalc" maxlength="32">
+                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="form.measuredPeak" @input="scheduleCalc" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>实测 RMS 速度 Vrms(test) (mm/s)</label>
-                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="form.measuredRms" @input="scheduleCalc" maxlength="32">
+                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="form.measuredRms" @input="scheduleCalc" maxlength="32">
                 </div>
                 <div class="form-group"></div>
                 <div class="form-group"></div>
@@ -267,19 +253,19 @@
             <div class="form-row form-row-equal-4">
               <div class="form-group">
                 <label>测点位置</label>
-                <input v-input-check="{ maxLength: 128 }" type="text" v-model="measure.position" placeholder="如：弯头外侧 / 支管根部" maxlength="128">
+                <input disabled v-input-check="{ maxLength: 128 }" type="text" v-model="measure.position" placeholder="如：弯头外侧 / 支管根部" maxlength="128">
               </div>
               <div class="form-group">
                 <label>实测峰值速度 Vpk(test) (mm/s)</label>
-                <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="measure.vp" @input="onVpInput" @blur="autoFill('vp')" maxlength="32">
+                <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="measure.vp" @input="onVpInput" @blur="autoFill('vp')" maxlength="32">
               </div>
               <div class="form-group">
                 <label>实测 RMS 速度 Vrms(test) (mm/s)</label>
-                <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="measure.vr" @input="onVrInput" @blur="autoFill('vr')" maxlength="32">
+                <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="measure.vr" @input="onVrInput" @blur="autoFill('vr')" maxlength="32">
               </div>
               <div class="form-group">
                 <label>实测主频 fmeas (Hz)</label>
-                <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="measure.freq" @input="scheduleCalc" maxlength="32">
+                <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="measure.freq" @input="scheduleCalc" maxlength="32">
               </div>
             </div>
             <div class="help-text">
@@ -402,11 +388,11 @@
             <div class="form-row form-row-equal-4">
               <div class="form-group">
                 <label>动应力实测值 σ_d (MPa)</label>
-                <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="stress.actual" @input="scheduleStressCalc" maxlength="32">
+                <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="stress.actual" @input="scheduleStressCalc" maxlength="32">
               </div>
               <div class="form-group">
                 <label>疲劳限值 σ_limit (MPa)</label>
-                <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="stress.limit" @input="scheduleStressCalc" maxlength="32">
+                <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="stress.limit" @input="scheduleStressCalc" maxlength="32">
               </div>
               <div class="form-group">
                 <label>判定结果</label>
@@ -505,7 +491,9 @@
 </template>
 
 <script>
+import { detailVibration, isPipeDetail } from "./detailParameters";
 import LofTraceDrawer from "./components/LofTraceDrawer";
+import LofSegmentSelect from "./components/LofSegmentSelect";
 import directoryMixin from "./directoryMixin";
 import api from "./api";
 import { num, pickNum, fmt } from "./utils";
@@ -604,7 +592,7 @@ function normalizeEndCondition(value) {
 
 export default {
   mixins: [directoryMixin],
-  components: { LofTraceDrawer },
+  components: { LofTraceDrawer, LofSegmentSelect },
   data() {
     const form = defaultForm();
     return {
@@ -703,29 +691,9 @@ export default {
     },
     applySegment(detail) {
       if (!detail) return;
-      this.kks = detail.pipeStandardKks || detail.nodeName || detail.kks || "";
+      this.kks = detail.nodeName || "";
       this.mainLofText = detail.mainLof != null ? String(detail.mainLof) : "-";
-      this.form.Do.splice(0, 1, pickNum(detail.outerDiameter, this.form.Do[0]));
-      this.form.tp.splice(0, 1, pickNum(detail.wallThickness, this.form.tp[0]));
-      const lengthM = pickNum(
-        detail.spanReference != null
-          ? detail.spanReference
-          : (detail.pipeLength != null ? detail.pipeLength : detail.length),
-        null
-      );
-      if (lengthM != null) this.form.Lp.splice(0, 1, lengthM * 1000);
-      // 台账仅描述当前管段，自动加载第1段；第2、3段参数由用户按实际支管分别填写。
-      this.form.rho_p.splice(0, 1, pickNum(detail.materialDensity, this.form.rho_p[0]));
-      this.form.rho_f.splice(0, 1, pickNum(detail.fluidDensity, this.form.rho_f[0]));
-      this.form.rho_in.splice(0, 1, pickNum(detail.insulationDensity, this.form.rho_in[0]));
-      this.form.tin.splice(0, 1, pickNum(detail.insulationThickness, this.form.tin[0]));
-      this.form.Sa_T = pickNum(detail.fatigueLimit, this.form.Sa_T);
-      this.form.operatingTemp = pickNum(
-        detail.operatingTemperature != null
-          ? detail.operatingTemperature
-          : (detail.designTemperature != null ? detail.designTemperature : detail.temperature),
-        this.form.operatingTemp
-      );
+      this.applyMaintainedVibration(detail);
       this.form.weldType = normalizeWeldType(detail.weldType) || this.form.weldType;
       this.form.endCondition = normalizeEndCondition(
         detail.endCondition || detail.boundaryCondition || detail.gdBoundary
@@ -737,6 +705,25 @@ export default {
       );
       this.disp.l2 = pickNum(detail.l2, null);
       this.disp.config = this.autoConfigFromSegment(detail);
+    },
+    /** 重新应用详情维护值，历史仅用于回顾，新评估前必须显示本次真实使用的参数。 */
+    applyMaintainedVibration(detail) {
+      detail = detail || {};
+      const maintained = detailVibration(detail);
+      const p = maintained.parameters;
+      ["Do", "tp", "Lp", "mv", "rho_p", "rho_f", "rho_in", "tin"].forEach((key, index) => {
+        const apiKeys = ["do", "tp", "lp", "mv", "materialDensity", "fluidDensity", "insulationDensity", "insulationThickness"];
+        this.form[key] = [1, 2, 3].map(i => p[apiKeys[index] + i]);
+      });
+      this.form.Sa_T = p.fatigueLimit;
+      this.form.operatingTemp = p.operatingTemperature;
+      this.measure = {position: maintained.measuredVibration.position,
+        vp: maintained.measuredVibration.peakVelocity, vr: maintained.measuredVibration.rmsVelocity,
+        freq: maintained.measuredVibration.measuredFrequency};
+      this.form.measuredPeak = this.measure.vp;
+      this.form.measuredRms = this.measure.vr;
+      this.stress.actual = maintained.dynamicStress.actualStress;
+      this.stress.limit = maintained.dynamicStress.stressLimit;
     },
     autoConfigFromSegment(seg) {
       const support = (seg && (seg.supportType || seg.support || seg.stiffnessGrade)) || "";
@@ -807,7 +794,7 @@ export default {
       return labels[Number(level)] || "-";
     },
     buildPayload() {
-      return {
+      const payload = {
         segmentId: this.segmentId,
         parameters: {
           do1: this.form.Do[0],
@@ -867,6 +854,16 @@ export default {
         },
         remarks: this.remarks || null
       };
+      if (isPipeDetail(this.currentSegment)) {
+        const maintained = detailVibration(this.currentSegment);
+        payload.parameters = Object.assign({}, payload.parameters, maintained.parameters);
+        payload.measuredVibration = maintained.measuredVibration;
+        payload.dynamicStress = maintained.dynamicStress;
+        payload.displacement.outerDiameter = maintained.parameters.do1;
+        payload.displacement.pipeLength = maintained.parameters.lp1 == null ? null : maintained.parameters.lp1 / 1000;
+        payload.displacement.allowableStress = maintained.parameters.fatigueLimit;
+      }
+      return payload;
     },
     applyBackendResult(data) {
       if (!data) return;
@@ -945,6 +942,7 @@ export default {
         this.$message.warning("请选择管段");
         return;
       }
+      this.applyMaintainedVibration(this.currentSegment);
       const isCurrent = this.captureSegmentRequest("evaluation");
       const payload = JSON.parse(JSON.stringify(this.buildPayload()));
       this.evaluating = true;
@@ -970,6 +968,7 @@ export default {
         return;
       }
       if (this.saving) return;
+      this.applyMaintainedVibration(this.currentSegment);
       const isCurrent = this.captureSegmentRequest("save");
       const payload = JSON.parse(JSON.stringify(this.buildPayload()));
       this.saving = true;

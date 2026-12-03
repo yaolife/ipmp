@@ -254,13 +254,6 @@
                         @click="downloadRow(scope.row)"
                         >{{ $t("cm.download") }}</el-button
                       >
-                      <el-button
-                        type="text"
-                        size="small"
-                        class="cud-common-operate-delete"
-                        @click="deleteRow(scope.row)"
-                        >{{ $t("cm.delete") }}</el-button
-                      >
                     </template>
                   </el-table-column>
                 </el-table>

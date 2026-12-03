@@ -395,7 +395,6 @@ export const lang = {
     lof_operate_condition: "运行工况（LOF 定性评估 C1~C4 / 激励参数）",
     lof_incentive_flags: "LOF 计算关键激励标识",
     lof_weld_info: "焊缝与制造信息",
-    pipe_standard_kks: "管道标准 KKS",
     standard_material: "标准管材",
     medium_type: "介质类型",
     fluid_density: "介质密度 (kg/m³)",

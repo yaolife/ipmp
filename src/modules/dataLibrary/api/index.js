@@ -11,6 +11,12 @@ function url(type, suffix) {
 }
 
 export default {
+  fatiguePresets() {
+    return axios.get(url("material", "/fatigue-presets"), {apiTitle:"查询材料疲劳曲线预设"});
+  },
+  previewFatigue(data) {
+    return axios.post(url("material", "/fatigue-preview"), data, {apiTitle:"预览疲劳曲线插值"});
+  },
   page(type, params) {
     return axios.post(url(type, "/page"), params, { apiTitle: "分页查询管道数据基础库" });
   },

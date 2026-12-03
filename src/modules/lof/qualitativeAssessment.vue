@@ -10,22 +10,8 @@
             <div class="form-row lof-form-row-4">
               <div class="form-group form-group-active-select">
                 <label>管段选择</label>
-                <el-select v-input-check="{ maxLength: 255 }"
-                  v-model="segmentId"
-                  filterable
-                  clearable
-                  placeholder="请选择管段"
-                  size="small"
-                  style="width: 100%"
-                  @change="onSegmentChange"
-                >
-                  <el-option
-                    v-for="item in segments"
-                    :key="item.id"
-                    :label="segmentLabel(item)"
-                    :value="item.id"
-                  ></el-option>
-                </el-select>
+                <lof-segment-select v-model="segmentId" :selected="currentSegment"
+                  @selected="rememberSegmentOption" @change="onSegmentChange"></lof-segment-select>
               </div>
               <div class="form-group">
                 <label>评估类型</label>
@@ -283,6 +269,7 @@
 
 <script>
 import LofTraceDrawer from "./components/LofTraceDrawer";
+import LofSegmentSelect from "./components/LofSegmentSelect";
 import api from "./api";
 import assessmentRequestMixin from "./assessmentRequestMixin";
 import { calculateSupportType } from "./utils";
@@ -332,7 +319,7 @@ const CONDITION_RULES = {
 
 export default {
   mixins: [assessmentRequestMixin],
-  components: { LofTraceDrawer },
+  components: { LofTraceDrawer, LofSegmentSelect },
   data() {
     return {
       incentives: INCENTIVES,
@@ -460,8 +447,8 @@ export default {
       const requestedId = query.segmentId || query.segment;
       if (requestedId == null || requestedId === "") return false;
       const id = String(requestedId);
-      // 树异步加载完成、缓存页重新进入及同页路由切换都按跳转ID选择。
-      if (!this.segments.some(item => item.id === id) || this.segmentId === id) return false;
+      // 缓存页重新进入及同页路由切换均直接按跳转ID加载详情。
+      if (this.segmentId === id) return false;
       this.segmentId = id;
       this.onSegmentChange(id);
       return true;
@@ -482,37 +469,6 @@ export default {
       const name = item.pipelineName || item.segmentName || item.name || "";
       if (no && name && no !== name) return no + "（" + name + "）";
       return no || name || item.id || "-";
-    },
-    flattenDirectoryNodes(nodes, path) {
-      const list = [];
-      (nodes || []).forEach(node => {
-        if (!node) return;
-        const name = node.nodeName || node.pipelineName || node.name || "";
-        const nextPath = path ? (name ? path + " / " + name : path) : name;
-        const children = Array.isArray(node.children) ? node.children : [];
-        const isLeaf = !children.length;
-        const isLevel5 = Number(node.levelNo) === 5;
-        const isMainSegment = Number(node.componentType) === -2;
-        const nameText = String(node.nodeName || "").trim();
-        if (
-          (isMainSegment || isLeaf || isLevel5) &&
-          node.id != null &&
-          node.id !== "" &&
-          nameText &&
-          nameText !== "0"
-        ) {
-          list.push(
-            Object.assign({}, node, {
-              id: String(node.id),
-              labelPath: nextPath || String(node.id)
-            })
-          );
-        }
-        if (children.length) {
-          list.push.apply(list, this.flattenDirectoryNodes(children, nextPath));
-        }
-      });
-      return list;
     },
     segmentLabelById(id) {
       const found = this.segments.find(item => item.id === id);
@@ -627,25 +583,9 @@ export default {
       next.calculationDetail = data.calculationDetail || {};
       this.result = next;
     },
-    loadSegments() {
-      this.pageLoading = true;
-      api
-        .getLatestEnabledModelTree()
-        .then(res => {
-          this.pageLoading = false;
-          if (!this.isSuccessCode(res && res.code)) {
-            this.$message.error((res && res.msg) || "管段列表加载失败");
-            return;
-          }
-          const tree = Array.isArray(res.data) ? res.data : this.unwrapList(res.data);
-          this.segments = this.flattenDirectoryNodes(tree, "");
-          this.selectRouteSegment((this.$route && this.$route.query) || {});
-        })
-        .catch(error => {
-          this.pageLoading = false;
-          this.$message.error(this.errorMessage(error, "管段列表加载失败"));
-        });
-    },
+    // 分页选择器按需加载，路由跳转直接沿用原按ID查询详情流程。
+    loadSegments() { this.selectRouteSegment((this.$route && this.$route.query) || {}); },
+    rememberSegmentOption(option) { this.segments = option ? [option] : []; },
     onSegmentChange(id) {
       this.invalidateSegmentRequests();
       const isCurrent = this.captureSegmentRequest("segmentDetail");

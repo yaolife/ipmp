@@ -677,7 +677,7 @@ export default {
       });
     },
     kksText(row) {
-      return row.pipeStandardKks || row.pipelineNo || row.nodeName || "-";
+      return row.nodeName || row.pipelineNo || "-";
     },
     supportRange(row) {
       const start = row.startPoint || "-";
