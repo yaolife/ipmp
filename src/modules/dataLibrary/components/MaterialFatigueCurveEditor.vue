@@ -52,10 +52,21 @@
         <el-button size="mini" @click="addPoint" :disabled="curve.points.length >= 200">添加点</el-button>
         <el-button size="mini" @click="sortPoints">按循环次数排序</el-button>
       </div></div>
-      <el-table :data="curve.points" size="mini" border max-height="320" empty-text="尚未维护曲线点">
-        <el-table-column label="循环次数 N（次）" min-width="220"><template slot-scope="scope"><el-input-number v-input-check="{maxLength:32,kind:'number'}" :value="scope.row.cycles" @input="setPoint(scope.$index,'cycles',$event)" :controls="false" size="mini"></el-input-number></template></el-table-column>
-        <el-table-column label="应力幅 Sa（MPa，空值为断点）" min-width="220"><template slot-scope="scope"><el-input-number v-input-check="{maxLength:32,kind:'number'}" :value="scope.row.stressAmplitude" @input="setPoint(scope.$index,'stressAmplitude',$event)" :controls="false" size="mini"></el-input-number></template></el-table-column>
-        <el-table-column label="操作" width="75"><template slot-scope="scope"><el-button type="text" size="mini" @click="removePoint(scope.$index)">删除</el-button></template></el-table-column>
+      <el-table class="fatigue-points" :data="curve.points" size="mini" border max-height="320" empty-text="尚未维护曲线点">
+        <el-table-column type="index" label="序号" width="64" align="center" header-align="center"></el-table-column>
+        <el-table-column label="循环次数 N（次）" min-width="240" align="center" header-align="center">
+          <template slot-scope="scope">
+            <el-input-number v-input-check="{maxLength:32,kind:'number'}" :value="scope.row.cycles" @input="setPoint(scope.$index,'cycles',$event)" :controls="false" size="small" placeholder="请输入"></el-input-number>
+          </template>
+        </el-table-column>
+        <el-table-column label="应力幅 Sa（MPa，空值为断点）" min-width="280" align="center" header-align="center">
+          <template slot-scope="scope">
+            <el-input-number v-input-check="{maxLength:32,kind:'number'}" :value="scope.row.stressAmplitude" @input="setPoint(scope.$index,'stressAmplitude',$event)" :controls="false" size="small" placeholder="空值为断点"></el-input-number>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="88" align="center" header-align="center">
+          <template slot-scope="scope"><el-button type="text" size="mini" @click="removePoint(scope.$index)">删除</el-button></template>
+        </el-table-column>
       </el-table>
     </section>
   </div>
@@ -172,4 +183,23 @@ export default {
 .chart-grid {stroke:#e8edf3;stroke-width:1;}
 .chart-axis {stroke:#a8b4c4;fill:none;}
 .fatigue-empty {padding:50px 12px;text-align:center;color:#8d98a8;font-size:13px;}
+.fatigue-points {width:100%;}
+.fatigue-points /deep/ th {background:#f7f9fc;color:#3d4d63;}
+.fatigue-points /deep/ th .cell,
+.fatigue-points /deep/ td .cell {text-align:center;padding:8px 12px;}
+.fatigue-points /deep/ th .cell {line-height:20px;font-weight:600;}
+.fatigue-points /deep/ td .cell {line-height:32px;}
+.fatigue-points /deep/ .el-input-number,
+.fatigue-points /deep/ .el-input-number .el-input {width:100%;display:block;}
+.fatigue-points /deep/ .el-input-number .el-input__inner {
+  width:100%;height:32px;line-height:32px;padding:0 12px;
+  text-align:center;border:1px solid #d5deea;border-radius:4px;
+  background:#f8fafc;color:#243044;font-size:13px;cursor:pointer;
+  transition:border-color .15s,background .15s,box-shadow .15s;
+}
+.fatigue-points /deep/ .el-input-number .el-input__inner:hover {border-color:#b7c6d8;background:#fff;}
+.fatigue-points /deep/ .el-input-number .el-input__inner:focus {
+  border-color:#315685;background:#fff;box-shadow:0 0 0 2px rgba(49,86,133,.12);
+}
+.fatigue-points /deep/ .el-button--text {padding:0;font-size:13px;}
 </style>
