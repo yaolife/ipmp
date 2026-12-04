@@ -7,7 +7,7 @@
       <el-input
         v-model="filterText"
         :placeholder="$t('lang.screen_tree_search')"
-        maxlength="32"
+        maxlength="64"
         suffix-icon="el-icon-search"
         size="small"
         clearable
@@ -28,7 +28,7 @@
         :empty-text="$t('cm.nodata')"
         @node-click="onNodeClick"
       >
-        <span class="tree-node" slot-scope="{ node, data }">
+        <span class="tree-node" :data-node-id="data && data.id" slot-scope="{ node, data }">
           <span class="tree-node-label" :title="node.label">{{ node.label }}</span>
           <button
             v-show="iconVisible"
@@ -103,7 +103,11 @@ export default {
         if (this.filterText.trim()) {
           this.showFullTree(requestId);
         } else {
-          this.loadTree(false);
+          // 点清空或删光关键字：取消进行中的定位滚动，回到首屏根节点。
+          this._scrollToken += 1;
+          clearTimeout(this._scrollTimer);
+          this._scrollTimer = null;
+          this.loadTree(false, true);
         }
       }, 250);
     }
@@ -212,8 +216,9 @@ export default {
     /**
      * 仅加载启用模型的根节点，避免首次打开时请求并展开整个模型。
      * @param notifyLoaded 首次加载时通知场景恢复选中；清空搜索时不触发全树反选。
+     * @param forceRoots 清空搜索时强制回到根节点。场景定位展开的全量树不能被普通刷新盖掉。
      */
-    loadTree(notifyLoaded) {
+    loadTree(notifyLoaded, forceRoots) {
       const requestId = ++this._treeRequestId;
       this.loading = true;
       return api
@@ -222,12 +227,26 @@ export default {
           if (requestId !== this._treeRequestId) return;
           if (!this.isSuccessCode(res && res.code)) throw new Error((res && res.msg) || this.$t("cm.fail"));
           // 完整树已经用于定位选中节点时，不再用根节点把列表盖掉。
-          if (!this.treeLazy) return;
+          if (!forceRoots && !this.treeLazy) return;
           this.treeLazy = true;
           this.treeRenderKey += 1;
           this.treeData = normalizeTree(res.data);
           this.indexNodes(this.treeData);
-          this.setCurrentKey(this.currentNodeId);
+          if (forceRoots) {
+            this.$nextTick(() => {
+              this.resetTreeScroll();
+              const tree = this.$refs.resourceTree;
+              if (!tree) return;
+              // 根列表里没有的深层选中项不展开，保持和首次进入一样的收起状态。
+              if (this.currentNodeId && tree.getNode(this.currentNodeId)) {
+                tree.setCurrentKey(this.currentNodeId);
+              } else {
+                tree.setCurrentKey(null);
+              }
+            });
+          } else {
+            this.setCurrentKey(this.currentNodeId);
+          }
           if (notifyLoaded !== false) this.$emit("loaded", this.treeData);
         })
         .catch(error => {
@@ -307,6 +326,20 @@ export default {
         if (!silent && requestId === this._treeRequestId) this.loading = false;
       });
     },
+    /** 同名时保留更深的元件，避免父目录先被索引后抢走场景定位。 */
+    preferIndexedNode(current, next) {
+      if (!current) return next;
+      if (!next) return current;
+      const currentLevel = Number(current.levelNo);
+      const nextLevel = Number(next.levelNo);
+      if (!isNaN(nextLevel) && (isNaN(currentLevel) || nextLevel > currentLevel)) return next;
+      if (!isNaN(currentLevel) && (isNaN(nextLevel) || currentLevel > nextLevel)) return current;
+      const currentLeaf = !current.children || !current.children.length;
+      const nextLeaf = !next.children || !next.children.length;
+      if (nextLeaf && !currentLeaf) return next;
+      if (currentLeaf && !nextLeaf) return current;
+      return next;
+    },
     /** 索引懒加载节点及其模型别名，供场景选中和展示命令快速查找。 */
     indexNodes(list) {
       (list || []).forEach(node => {
@@ -315,10 +348,10 @@ export default {
         ].forEach(value => {
           const key = this.pickShowcaseText(value);
           if (!key) return;
-          if (!this._nodeLookup[key]) this._nodeLookup[key] = node;
+          this._nodeLookup[key] = this.preferIndexedNode(this._nodeLookup[key], node);
           const meshKey = this.toMeshLookupKey(key);
-          if (meshKey && !this._meshKeyLookup[meshKey]) {
-            this._meshKeyLookup[meshKey] = node;
+          if (meshKey) {
+            this._meshKeyLookup[meshKey] = this.preferIndexedNode(this._meshKeyLookup[meshKey], node);
           }
         });
         this.indexNodes(node.children);
@@ -352,7 +385,28 @@ export default {
       if (this._nodeLookup[id]) return this._nodeLookup[id];
       // 2. 全量匹配不上时，去掉分隔符再匹配
       const meshKey = this.toMeshLookupKey(id);
-      return meshKey ? this._meshKeyLookup[meshKey] || null : null;
+      if (!meshKey) return null;
+      if (this._meshKeyLookup[meshKey]) return this._meshKeyLookup[meshKey];
+      // 3. 引擎 id 常多一段前缀或尾缀。只接受长度接近的包含关系，避免短码误中。
+      if (meshKey.length < 8) return null;
+      let best = null;
+      let bestScore = 0;
+      const keys = Object.keys(this._meshKeyLookup);
+      for (let i = 0; i < keys.length; i++) {
+        const key = keys[i];
+        if (!key || key.length < 8) continue;
+        if (key.indexOf(meshKey) === -1 && meshKey.indexOf(key) === -1) continue;
+        const shorter = Math.min(key.length, meshKey.length);
+        const longer = Math.max(key.length, meshKey.length);
+        if (shorter / longer < 0.75) continue;
+        const node = this._meshKeyLookup[key];
+        const level = Number(node && node.levelNo) || 0;
+        if (!best || shorter > bestScore || (shorter === bestScore && level > (Number(best.levelNo) || 0))) {
+          best = node;
+          bestScore = shorter;
+        }
+      }
+      return best;
     },
     selectByMeshId(meshId) {
       const selectionId = ++this._selectionRequestId;
@@ -387,18 +441,76 @@ export default {
       this.setCurrentKey(node.id);
       return node;
     },
-    /** 仅展开选中节点的祖先路径，避免整棵树全部打开。 */
-    expandAncestorPath(id) {
+    /** 仅展开选中节点的祖先路径，过滤状态下也强制把这条路径显示出来。 */
+    revealNode(id) {
       const tree = this.$refs.resourceTree;
       if (!tree || !id) return null;
       const node = tree.getNode(id);
       if (!node) return null;
+      let current = node;
+      while (current && current.level > 0) {
+        current.visible = true;
+        current = current.parent;
+      }
       let parent = node.parent;
       while (parent && parent.level > 0) {
-        if (!parent.expanded) parent.expanded = true;
+        if (!parent.expanded && typeof parent.expand === "function") {
+          parent.expand(null, true);
+        } else if (!parent.expanded) {
+          parent.expanded = true;
+        }
         parent = parent.parent;
       }
       return node;
+    },
+    resetTreeScroll() {
+      const panel = this.$el && this.$el.querySelector(".panel-tree");
+      if (panel) panel.scrollTop = 0;
+    },
+    /** 按当前展开且可见的节点计算目标行号，不依赖尚未画完的 DOM。 */
+    visibleRowIndex(id) {
+      const tree = this.$refs.resourceTree;
+      const root = tree && tree.store && tree.store.root;
+      if (!root || id == null) return -1;
+      const target = String(id);
+      let index = -1;
+      let found = -1;
+      const walk = node => {
+        const children = node.childNodes || [];
+        for (let i = 0; i < children.length; i++) {
+          const child = children[i];
+          if (child.visible === false) continue;
+          index += 1;
+          const childId = child.data && child.data.id != null ? String(child.data.id) : "";
+          if (childId === target) found = index;
+          if (child.expanded) walk(child);
+        }
+      };
+      walk(root);
+      return found;
+    },
+    findNodeContent(id) {
+      const tree = this.$refs.resourceTree;
+      if (!tree || !tree.$el || id == null || id === "") return null;
+      const target = String(id);
+      const rows = tree.$el.querySelectorAll(".tree-node[data-node-id]");
+      for (let i = 0; i < rows.length; i++) {
+        if (rows[i].getAttribute("data-node-id") === target) {
+          return rows[i].closest(".el-tree-node__content") || rows[i];
+        }
+      }
+      return null;
+    },
+    scrollPanelToRow(panel, index) {
+      if (!panel || index < 0) return false;
+      const sample = panel.querySelector(".el-tree-node__content");
+      const rowHeight = sample && sample.offsetHeight > 0 ? sample.offsetHeight : 32;
+      const nextTop = index * rowHeight - (panel.clientHeight - rowHeight) / 2;
+      const maxTop = Math.max(0, panel.scrollHeight - panel.clientHeight);
+      const desired = Math.max(0, Math.min(nextTop, maxTop));
+      if (Math.abs(panel.scrollTop - desired) > 1) panel.scrollTop = desired;
+      // 行还没渲染完时，滚动高度不够，目标会被夹在底部，需要继续等。
+      return panel.scrollHeight >= (index + 1) * rowHeight;
     },
     setCurrentKey(id) {
       clearTimeout(this._scrollTimer);
@@ -406,10 +518,12 @@ export default {
       this.$nextTick(() => {
         if (!this.$refs.resourceTree) return;
         const tree = this.$refs.resourceTree;
-        tree.setCurrentKey(id || null);
-        if (!id) return;
-        this.expandAncestorPath(id);
-        // 祖先展开会触发后续渲染，等两帧再滚，避免量到半成品布局。
+        if (!id) {
+          tree.setCurrentKey(null);
+          return;
+        }
+        this.revealNode(id);
+        tree.setCurrentKey(id);
         this.$nextTick(() => {
           this.scrollNodeIntoView(id);
         });
@@ -420,71 +534,77 @@ export default {
       const scrollToken = ++this._scrollToken;
       clearTimeout(this._scrollTimer);
       this._scrollTimer = null;
-      let attempt = 0;
-      let stableCount = 0;
-      const maxAttempts = 40;
+      const started = Date.now();
+      const maxDuration = 4000;
+      let lastHeight = -1;
+      let stableHits = 0;
+      let settledOnce = false;
 
-      const tryScroll = () => {
-        if (this._isDestroyed || !id || scrollToken !== this._scrollToken) return true;
-        const panel = this.$el && this.$el.querySelector(".panel-tree");
-        const tree = this.$refs.resourceTree;
-        if (!panel || !tree || !tree.$el) return false;
-
-        // 整树重挂载后节点可能晚于首次 nextTick 才就绪，重试时补设选中并展开祖先。
-        tree.setCurrentKey(id);
-        this.expandAncestorPath(id);
-
-        const key = String(id)
-          .replace(/\\/g, "\\\\")
-          .replace(/"/g, '\\"');
-        // 优先按 data-key 定位，避免展开过程中 is-current 尚未落到目标节点。
-        const nodeEl =
-          tree.$el.querySelector(
-            '.el-tree-node[data-key="' + key + '"] > .el-tree-node__content'
-          ) ||
-          tree.$el.querySelector(
-            ".el-tree-node.is-current > .el-tree-node__content"
-          );
-        if (!nodeEl) {
-          stableCount = 0;
-          return false;
-        }
+      const nodeInView = (panel, nodeEl) => {
+        if (!panel || !nodeEl) return false;
         const panelRect = panel.getBoundingClientRect();
         const nodeRect = nodeEl.getBoundingClientRect();
-        // 祖先尚未展开完成时尺寸为 0，不能当成已滚成功。
-        if (nodeRect.height < 1 || nodeRect.width < 1) {
-          stableCount = 0;
-          return false;
-        }
-        const fullyVisible =
-          nodeRect.top >= panelRect.top - 1 &&
-          nodeRect.bottom <= panelRect.bottom + 1;
-        if (fullyVisible) {
-          // 连续两次可见才算成功，防止展开后布局继续增高把节点顶出可视区。
-          stableCount += 1;
-          return stableCount >= 2;
-        }
-        stableCount = 0;
+        if (nodeRect.height < 1 || nodeRect.width < 1) return false;
+        return nodeRect.top >= panelRect.top - 1 && nodeRect.bottom <= panelRect.bottom + 1;
+      };
+
+      const centerNode = (panel, nodeEl) => {
+        const panelRect = panel.getBoundingClientRect();
+        const nodeRect = nodeEl.getBoundingClientRect();
         const delta = nodeRect.top - panelRect.top;
-        const nextTop =
-          panel.scrollTop +
-          delta -
-          (panel.clientHeight - nodeEl.offsetHeight) / 2;
+        const nextTop = panel.scrollTop + delta - (panel.clientHeight - nodeEl.offsetHeight) / 2;
         const maxTop = Math.max(0, panel.scrollHeight - panel.clientHeight);
         panel.scrollTop = Math.max(0, Math.min(nextTop, maxTop));
-        // 滚完后不立刻返回成功：子节点继续插入时 scrollHeight 还会变，需继续校正。
-        return false;
       };
 
-      const schedule = () => {
-        if (this._isDestroyed || scrollToken !== this._scrollToken) return;
-        if (tryScroll()) return;
-        attempt += 1;
-        if (attempt >= maxAttempts) return;
-        this._scrollTimer = setTimeout(schedule, attempt < 10 ? 16 : 50);
+      const tick = () => {
+        if (this._isDestroyed || !id || scrollToken !== this._scrollToken) return;
+        const panel = this.$el && this.$el.querySelector(".panel-tree");
+        const tree = this.$refs.resourceTree;
+        if (!panel || !tree) {
+          this._scrollTimer = setTimeout(tick, 50);
+          return;
+        }
+        tree.setCurrentKey(id);
+        this.revealNode(id);
+        const index = this.visibleRowIndex(id);
+        const nodeEl = this.findNodeContent(id);
+        // 已经在可视区内就不要再用行号滚动，避免和实测位置来回拉。
+        const laidOut = nodeInView(panel, nodeEl) ? true : this.scrollPanelToRow(panel, index);
+        const height = panel.scrollHeight;
+        if (height > 0 && height === lastHeight) stableHits += 1;
+        else stableHits = 0;
+        lastHeight = height;
+
+        const elapsed = Date.now() - started;
+        const layoutSettled = stableHits >= 2 && laidOut && nodeEl && nodeEl.offsetHeight > 0;
+        if (layoutSettled && !nodeInView(panel, nodeEl)) {
+          centerNode(panel, nodeEl);
+          stableHits = 0;
+          this._scrollTimer = setTimeout(tick, 160);
+          return;
+        }
+        if (layoutSettled && nodeInView(panel, nodeEl)) {
+          if (!settledOnce) {
+            settledOnce = true;
+            // 展开动画结束后再确认一次，避免节点被后续增高顶出可视区。
+            this._scrollTimer = setTimeout(tick, 320);
+            return;
+          }
+          return;
+        }
+        if (elapsed >= maxDuration) {
+          if (nodeEl && nodeEl.offsetHeight > 0 && !nodeInView(panel, nodeEl)) {
+            centerNode(panel, nodeEl);
+          } else {
+            this.scrollPanelToRow(panel, index);
+          }
+          return;
+        }
+        this._scrollTimer = setTimeout(tick, 50);
       };
 
-      this.$nextTick(schedule);
+      this.$nextTick(tick);
     }
   }
 };
