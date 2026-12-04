@@ -44,7 +44,7 @@
 
         <div class="card">
           <div class="card-header">
-            <div class="card-title">第二类小支管许用速度计算</div>
+            <div class="card-title">管道速度限值计算</div>
           </div>
           <div class="card-body">
             <div class="tabs">
@@ -331,11 +331,11 @@
           <div class="card-body">
             <div class="result-box grade-result-box">
               <div class="result-item" @click="openResultMetric('allowVp')">
-                <div class="label">许用峰值速度 V(allow,pk)</div>
+                <div class="label">峰值速度限值 V(allow,pk)</div>
                 <div class="value">{{ grade.allowVpText }}</div>
               </div>
               <div class="result-item" @click="openResultMetric('allowVr')">
-                <div class="label">许用 RMS 速度 V(allow,rms)</div>
+                <div class="label">RMS 速度限值 V(allow,rms)</div>
                 <div class="value">{{ grade.allowVrText }}</div>
               </div>
               <div class="result-item" @click="openResultMetric('ratioPeak')">
@@ -431,8 +431,8 @@
                 <thead>
                   <tr>
                     <th>版本</th>
-                    <th>许用峰值速度</th>
-                    <th>许用RMS速度</th>
+                    <th>峰值速度限值</th>
+                    <th>RMS速度限值</th>
                     <th>是否超限</th>
                     <th>风险等级</th>
                     <th>创建时间</th>
@@ -510,17 +510,17 @@ const SMALL_PIPE_METRICS = {
   mf0: { name: "流体单位长度质量 mf0", meaning: "管内流体沿有效长度折算的单位长度质量。", formula: "mf0 = 1000 × Σmsf,i / lp" },
   min0: { name: "保温层单位长度质量 min0", meaning: "保温材料沿有效长度折算的单位长度质量。", formula: "min0 = 1000 × Σmsin,i / lp" },
   Cm: { name: "阀门质量修正系数 Cm", meaning: "附加阀门质量与小支管自身质量的比值。", formula: "Cm = Σmv,i / Σmsp,i" },
-  C1: { name: "质量修正系数 C1", meaning: "根据阀门附加质量修正许用振动速度。", formula: "Cm = 0 时 C1 = 1；Cm > 0 时 C1 = 0.529 × Cm^-0.46" },
+  C1: { name: "质量修正系数 C1", meaning: "根据阀门附加质量修正振动速度限值。", formula: "Cm = 0 时 C1 = 1；Cm > 0 时 C1 = 0.529 × Cm^-0.46" },
   C3: { name: "密度修正系数 C3", meaning: "考虑流体和保温层附加质量的修正系数。", formula: "C3 = √(1 + (mf0 + min0) / mp0)" },
   C2K2: { name: "焊缝类型修正系数 C2K2", meaning: "按照小支管根部焊缝形式选取的疲劳修正系数。", formula: "承插焊取4.2；对焊或其他形式取2.0。" },
   C4: { name: "端部条件修正系数 C4", meaning: "根据小支管结构端部条件选取的修正系数。", formula: "直管段1.00；简支悬臂1.33；Z型弯头0.74；U型弯头0.83。" }
 };
 
 const RESULT_METRICS = {
-  allowVp: { name: "许用峰值速度 V(allow,pk)", meaning: "当前管段在速度法下允许的峰值振动速度。", formula: "V(allow,pk) = (C1 × C4 / (C3 × C5)) × (β × Sel / C2K2)" },
-  allowVr: { name: "许用 RMS 速度 V(allow,rms)", meaning: "由许用峰值速度换算得到的许用均方根速度。", formula: "V(allow,rms) = V(allow,pk) / C0" },
-  ratioPeak: { name: "峰值速度超标倍率 Ratio_pk", meaning: "实测峰值速度相对于许用峰值速度的倍率。", formula: "Ratio_pk = Vpk(test) / V(allow,pk)" },
-  ratioRms: { name: "RMS 倍率 Ratio_rms", meaning: "实测RMS速度相对于许用RMS速度的倍率。", formula: "Ratio_rms = Vrms(test) / V(allow,rms)" },
+  allowVp: { name: "峰值速度限值 V(allow,pk)", meaning: "当前管段在速度法下允许的峰值振动速度。", formula: "V(allow,pk) = (C1 × C4 / (C3 × C5)) × (β × Sel / C2K2)" },
+  allowVr: { name: "RMS 速度限值 V(allow,rms)", meaning: "由峰值速度限值换算得到的均方根速度限值。", formula: "V(allow,rms) = V(allow,pk) / C0" },
+  ratioPeak: { name: "峰值速度超标倍率 Ratio_pk", meaning: "实测峰值速度相对于峰值速度限值的倍率。", formula: "Ratio_pk = Vpk(test) / V(allow,pk)" },
+  ratioRms: { name: "RMS 倍率 Ratio_rms", meaning: "实测RMS速度相对于RMS速度限值的倍率。", formula: "Ratio_rms = Vrms(test) / V(allow,rms)" },
   kInterp: { name: "插值 K 值", meaning: "根据结构构型和双跨跨比选取或插值得到的位移系数。", formula: "常规直管单跨0.003；纯悬臂直管0.027；悬臂弯头自由端0.030；导向端0.012；双跨弯头按跨比r分段插值。" },
   deltaN: { name: "名义位移 δn", meaning: "由结构系数、管长和外径计算的名义振动位移。", formula: "δn = K × L² / (Do × 144)" },
   allowDp: { name: "允许位移峰值 δ(allow)", meaning: "结合材料疲劳限值和焊缝修正后的允许位移。", formula: "δ(allow) = Sel × δn / (C2K2 × σn)，其中σn = 68.95 MPa" },
@@ -1159,9 +1159,9 @@ export default {
           { label: "β", value: this.form.beta }, { label: "Sel", value: this.form.Sa_T },
           { label: "C2K2", value: result.C2K2 }
         ],
-        allowVr: [{ label: "许用峰值速度", value: this.grade.allowVpText }, { label: "换算系数 C0", value: this.form.C0 }],
-        ratioPeak: [{ label: "实测峰值速度", value: this.measure.vp }, { label: "许用峰值速度", value: this.grade.allowVpText }],
-        ratioRms: [{ label: "实测RMS速度", value: this.measure.vr }, { label: "许用RMS速度", value: this.grade.allowVrText }],
+        allowVr: [{ label: "峰值速度限值", value: this.grade.allowVpText }, { label: "换算系数 C0", value: this.form.C0 }],
+        ratioPeak: [{ label: "实测峰值速度", value: this.measure.vp }, { label: "峰值速度限值", value: this.grade.allowVpText }],
+        ratioRms: [{ label: "实测RMS速度", value: this.measure.vr }, { label: "RMS速度限值", value: this.grade.allowVrText }],
         kInterp: [{ label: "结构构型", value: this.disp.config }, { label: "第一跨 L1", value: this.disp.l1 }, { label: "第二跨 L2", value: this.disp.l2 }, { label: "跨比 r", value: this.disp.rText }],
         deltaN: [{ label: "K", value: this.disp.k }, { label: "管长 L", value: displacement.pipeLength }, { label: "外径 Do", value: this.form.Do[0] }],
         allowDp: [{ label: "Sel", value: this.form.Sa_T }, { label: "名义位移 δn", value: this.grade.deltaNText }, { label: "C2K2", value: result.C2K2 }, { label: "σn", value: "68.95 MPa" }],
