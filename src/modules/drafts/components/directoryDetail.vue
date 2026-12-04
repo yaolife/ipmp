@@ -326,6 +326,7 @@
                     :type="item.type === 'number' ? 'number' : 'text'"
                     :placeholder="item.placeholder || ''"
                    :maxlength="item.maxLength"></el-input>
+                  <div v-if="lofParameterErrors[item.key]" class="lof-parameter-error" role="alert">{{ lofParameterErrors[item.key] }}</div>
                 </div>
               </el-col>
             </el-row>
@@ -889,6 +890,7 @@ import SapRelatedData from "./SapRelatedData.vue";
 import { authenticatedPreviewMixin } from "@/utils/directFileAccess";
 import { frequencySupportOptions, readFrequencyParams, writeFrequencyParams } from "../naturalFrequency";
 import { debounce } from "@/utils/funcUtil";
+import { lofDetailValidationErrors, validateLofDetailParameters } from "@/modules/drafts/components/lofDetailValidation";
 import { validateInputText } from "@/utils/inputValidation";
 import {
   getComponentTypeItem,
@@ -1338,6 +1340,9 @@ export default {
     };
   },
   computed: {
+    lofParameterErrors() {
+      return lofDetailValidationErrors(this.form);
+    },
     lofLayout() {
       return resolveLofLayout(this.form && this.form.componentType);
     },
@@ -2062,6 +2067,7 @@ export default {
     },
     buildUpdatePayload() {
       const form = this.form || {};
+      validateLofDetailParameters(form);
       return {
         ...lofDetailPayload(form),
         id: this.detail.id || this.directoryId,
@@ -2176,6 +2182,12 @@ export default {
 </script>
 
 <style lang="less" scoped>
+.lof-parameter-error {
+  color: #f56c6c;
+  font-size: 12px;
+  line-height: 18px;
+  margin-top: 4px;
+}
 .directory-detail {
   height: 100%;
   overflow: hidden;
