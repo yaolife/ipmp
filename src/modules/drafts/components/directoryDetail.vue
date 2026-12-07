@@ -50,7 +50,7 @@
             <el-row :gutter="24" class="form-grid">
               <el-col
                 :span="8"
-                v-for="item in basicIdentityFields"
+                v-for="item in visibleBasicIdentityFields"
                 :key="item.key"
               >
                 <div class="field">
@@ -889,6 +889,7 @@ import OnlineMonitor from "@/modules/onlineMonitor/OnlineMonitor.vue";
 import SapRelatedData from "./SapRelatedData.vue";
 import { authenticatedPreviewMixin } from "@/utils/directFileAccess";
 import { frequencySupportOptions, readFrequencyParams, writeFrequencyParams } from "../naturalFrequency";
+import { getEquipmentCodeOptions } from "@/constant/equipmentCode";
 import { debounce } from "@/utils/funcUtil";
 import { lofDetailValidationErrors, validateLofDetailParameters } from "@/modules/drafts/components/lofDetailValidation";
 import { validateInputText } from "@/utils/inputValidation";
@@ -1149,6 +1150,7 @@ function emptyForm() {
     specCode: "",
     pipelineName: "",
     componentType: "",
+    equipmentCode: "",
     name: "",
     kksCode: "",
     pipelineNo: "",
@@ -1309,6 +1311,7 @@ export default {
           type: "select",
           disabled: true
         },
+        { key: "equipmentCode", label: "lang.equipment_code", type: "select", disabled: true },
         { key: "specCode", maxLength: 128, maxBytes: 128, label: "lang.spec_code" }
       ],
       locationFields: [
@@ -1340,6 +1343,9 @@ export default {
     };
   },
   computed: {
+    visibleBasicIdentityFields() {
+      return this.basicIdentityFields.filter(item => item.key !== "equipmentCode" || Number(this.form.componentType) === 26);
+    },
     lofParameterErrors() {
       return lofDetailValidationErrors(this.form);
     },
@@ -1522,6 +1528,7 @@ export default {
       return code === 0 || code === "0";
     },
     getFieldOptions(item) {
+      if (item.key === "equipmentCode") return getEquipmentCodeOptions(this.$t.bind(this));
       if (item && Array.isArray(item.options)) return item.options;
       if (item.options === "frequencySupport") return frequencySupportOptions;
       if (item.key === "componentType") return this.componentTypeOptions;
