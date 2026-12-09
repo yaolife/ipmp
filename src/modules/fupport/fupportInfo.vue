@@ -187,7 +187,7 @@
                 <el-button
                   type="text"
                   size="small"
-                  class="cud-common-operate-edit"
+                  class="cud-common-operate-delete"
                   @click="delFupportInfo(scope.row)"
                   v-if="showBtn('fupp_delete')"
                 >删除</el-button

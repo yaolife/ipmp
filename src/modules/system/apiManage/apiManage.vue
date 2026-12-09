@@ -163,7 +163,7 @@
                 <el-button
                   type="text"
                   size="small"
-                  class="cud-common-operate-edit"
+                  class="cud-common-operate-delete"
                   @click.stop="onClickDelete(scope.row)"
                 >删除</el-button
                 >
