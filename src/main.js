@@ -223,7 +223,7 @@ router.beforeEach(async (to, from, next) => {
   if (to.meta && typeof to.meta === "object" && to.meta.title) {
     document.title = to.meta.title;
   } else {
-    document.title = "管网智慧管理平台";
+    document.title = "阳江管网可靠性智慧管理平台";
   }
   // 解决首次进入时会显示页面再刷新的问题,直接同步加载,401跳转4A
   // 解耦版不执行该操作
