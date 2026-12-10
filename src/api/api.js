@@ -68,6 +68,12 @@ export const userActive = () => {
   return axios.post("user/userActive");
 };
 
+//三维首页是否允许进入，无入参
+
+export const isAccessAllowed3D = () => {
+  return axios.post("user/isAccessAllowed3D");
+};
+
 //注销
 
 export const userLogout = params => {

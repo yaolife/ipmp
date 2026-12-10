@@ -56,6 +56,7 @@ import PixelStreamLoading from "./components/Loading.vue";
 import VideoMonitorDialog from "./components/VideoMonitorDialog.vue";
 import adminEntryIcon from "@/assets/img/admin-entry.png";
 import { syncOnlineCount } from "@/utils/onlineCount";
+import { isAccessAllowed3D } from "@/api/api.js";
 
 export default {
   name: "DigitalTwinScreen",
@@ -87,7 +88,9 @@ export default {
       pipelineShowCaseSent: false,
       onlineUser: 1,
       onlineTimer: null,
-      onlineCountVisible: false
+      onlineCountVisible: false,
+      accessAllowed3D: false,
+      accessTipTimer: null
     };
   },
   computed: {
@@ -134,23 +137,14 @@ export default {
     this.bindUeEvents();
   },
   mounted() {
-    const self = this;
     this.userInfoLoading = false;
     window.addEventListener("ipmp-showcase", this.onDomShowCase);
     this.refreshOnlineCount();
     this.onlineTimer = setInterval(this.refreshOnlineCount, 60 * 1000);
-    this.$nextTick(function() {
-      self.applyPendingDetail();
-      self.ensurePeerStreamVideo();
-      if (self.$pixelStream.lastMenu) {
-        self.onSetMenu(self.$pixelStream.lastMenu);
-      }
-      if (self.$pixelStream.ready) {
-        self.$pixelStream.sendGetCurrentState();
-      }
-    });
+    this.checkAccessAllowed3D();
   },
   activated() {
+    if (!this.accessAllowed3D) return;
     if (!this.pixelStreamRef) {
       this.$nextTick(() => {
         this.ensurePeerStreamVideo();
@@ -163,6 +157,10 @@ export default {
       clearInterval(this.onlineTimer);
       this.onlineTimer = null;
     }
+    if (this.accessTipTimer) {
+      clearTimeout(this.accessTipTimer);
+      this.accessTipTimer = null;
+    }
     this.$pixelStream.setSceneLoaded(false);
     this.unbindUeEvents();
     this.unbindPeerStreamRef();
@@ -172,6 +170,45 @@ export default {
     refreshOnlineCount() {
       syncOnlineCount().then(count => {
         this.onlineUser = count;
+      });
+    },
+    checkAccessAllowed3D() {
+      const self = this;
+      isAccessAllowed3D()
+        .then(result => {
+          if (self._isDestroyed) return;
+          const body = result && result.data;
+          if (body && body.data === true) {
+            self.accessAllowed3D = true;
+            self.startScreenBusiness();
+            return;
+          }
+          if (body && body.data === false) {
+            self.showAccessBusyTip();
+          }
+        })
+        .catch(() => {});
+    },
+    showAccessBusyTip() {
+      const self = this;
+      this.loadingHint = "前方资源火爆,请稍后重试";
+      if (this.accessTipTimer) clearTimeout(this.accessTipTimer);
+      this.accessTipTimer = setTimeout(function() {
+        self.loadingHint = "";
+        self.accessTipTimer = null;
+      }, 5000);
+    },
+    startScreenBusiness() {
+      const self = this;
+      this.$nextTick(function() {
+        self.applyPendingDetail();
+        self.ensurePeerStreamVideo();
+        if (self.$pixelStream.lastMenu) {
+          self.onSetMenu(self.$pixelStream.lastMenu);
+        }
+        if (self.$pixelStream.ready) {
+          self.$pixelStream.sendGetCurrentState();
+        }
       });
     },
     applyPixelStreamId(el) {
@@ -191,6 +228,7 @@ export default {
       return /[?&]urlPrefix=YJ3DVP(?:&|$)/i.test(current);
     },
     ensurePeerStreamVideo() {
+      if (!this.accessAllowed3D) return;
       const wrap = this.$refs.videoWrapper;
       if (!wrap || !this.pixelStreamUrl) return;
       if (this.pixelStreamRef && this.pixelStreamRef.isConnected) {

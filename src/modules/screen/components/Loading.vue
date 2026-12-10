@@ -127,8 +127,9 @@ export default {
       }
       .hint {
         max-width: 80%;
-        margin: 16px 0 0;
-        font-size: 16px !important;
+        margin: 18px 0 0;
+        font-size: 22px !important;
+        font-weight: 700;
         line-height: 1.6;
         color: #ffd666 !important;
         text-align: center;
