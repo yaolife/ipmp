@@ -18,6 +18,8 @@ import delegation from "@/modules/delegation/delegation";
 import modelManage from "@/modules/modelManage/modelManage";
 // 管道数据基础库：维护管道详情导入时用于匹配的参数模板。
 import pipelineDataLibrary from "@/modules/dataLibrary/pipelineDataLibrary.vue";
+import weldInfoLibrary from "@/modules/dataLibrary/weldInfoLibrary.vue";
+import componentInfoLibrary from "@/modules/dataLibrary/componentInfoLibrary.vue";
 // 系统管理
 import logManage from "@/modules/logManage/logManage.vue";
 import apiManage from "@/modules/system/apiManage/apiManage.vue";
@@ -184,6 +186,26 @@ const _router = new Router({
           name: "材料信息库",
           component: pipelineDataLibrary,
           meta: { menuCode: "dataMaterialLibrary", libraryType: "material" }
+        },
+        {
+          path: "/data/valveInfoLibrary",
+          name: "阀门信息库",
+          component: componentInfoLibrary,
+          props: { kind: "valve" },
+          meta: { menuCode: "dataValveInfoLibrary" }
+        },
+        {
+          path: "/data/orificeInfoLibrary",
+          name: "孔板信息库",
+          component: componentInfoLibrary,
+          props: { kind: "orifice" },
+          meta: { menuCode: "dataOrificeInfoLibrary" }
+        },
+        {
+          path: "/data/weldInfoLibrary",
+          name: "焊缝信息库",
+          component: weldInfoLibrary,
+          meta: { menuCode: "dataWeldInfoLibrary" }
         },
         {
           path: "/data/operatingConditionLibrary",

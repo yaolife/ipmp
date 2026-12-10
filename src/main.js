@@ -73,8 +73,11 @@ Vue.use(WorkflowModule, {
   fieldsConfig: FieldsConfig
 }); 
 
-// lib源码包前缀配置
-window.envConfig = WorkflowModule.envFn(process.env)
+// lib源码包前缀配置。不同版本的组件包可能未导出 envFn，直接使用
+// webpack 注入的环境配置可保持 API_ROOT、业务前缀等配置正常生效。
+window.envConfig = typeof WorkflowModule.envFn === "function"
+  ? WorkflowModule.envFn(process.env)
+  : process.env;
 
 // // 精细化报表模块集成
 // if (!window.canvg) {
