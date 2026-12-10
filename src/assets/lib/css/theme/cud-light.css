@@ -105,7 +105,7 @@
 /* 菜单 默认浅 */
 .cud-light .left-menu {
   padding-right: 1px;
-  background: radial-gradient(circle, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0));
+  background: #fff;
 }
 /* 展开 */
 .cud-light .left-menu.asideWidth {
@@ -139,16 +139,24 @@
   background: #0775DB;
   color: #fff;
 }
+.cud-light .left-menu .el-submenu__title,
+.cud-light .left-menu .el-submenu__title:focus,
+.cud-light .left-menu .el-submenu.is-opened > .el-submenu__title,
+.cud-light .left-menu .el-submenu.is-opened > .el-submenu__title:focus {
+  background-color: #fff !important;
+  color: #112756;
+}
 .cud-light .el-menu-item:hover,
 .cud-light .el-submenu__title:hover {
   background-color: #F3F6FF;
   color: #0775DB;
 }
+.cud-light .left-menu .el-submenu__title:hover {
+  background-color: #F3F6FF !important;
+  color: #0775DB !important;
+}
 .cud-light .el-menu-item.is-active:hover {
   color: #fff;
-}
-.cud-light .el-submenu.is-opened .el-submenu__title {
-  background-color: #F3F6FF;
 }
 /* 收缩 */
 .cud-light .el-menu--vertical .el-menu--popup {

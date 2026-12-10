@@ -1199,10 +1199,6 @@ export default {
 
 /deep/ .left-menu > .el-scrollbar {
   min-height: calc(100vh - 130px);
-  background-color: inherit;
-}
-/deep/ .left-menu > .el-scrollbar > .el-scrollbar__wrap {
-  background-color: inherit;
 }
 
 /* 菜单搜索 */
