@@ -16,6 +16,21 @@
         "resource": "hangerDatabase"
       },
       {
+        "name": "lang.data_valve_info_library",
+        "url": "/data/valveInfoLibrary",
+        "resource": "dataValveInfoLibrary"
+      },
+      {
+        "name": "lang.data_orifice_info_library",
+        "url": "/data/orificeInfoLibrary",
+        "resource": "dataOrificeInfoLibrary"
+      },
+      {
+        "name": "lang.data_weld_info_library",
+        "url": "/data/weldInfoLibrary",
+        "resource": "dataWeldInfoLibrary"
+      },
+      {
         "name": "lang.pipe_component_database",
         "url": "/pipeComponentDatabase",
         "resource": "pipeComponentDatabase"
