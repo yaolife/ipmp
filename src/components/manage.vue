@@ -763,6 +763,13 @@ export default {
       width: 163px;
       margin-top: -4px;
     }
+    .cud-logo-light {
+      height: 48px;
+      width: auto;
+      margin-top: 0;
+      object-fit: contain;
+      filter: brightness(0) invert(1);
+    }
     .cud-logo-split {
       width: 1px;
       height: 16px;
