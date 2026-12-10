@@ -9,6 +9,10 @@
     <div class="screen-scene">
       <div class="videoWrapper" ref="videoWrapper"></div>
     </div>
+    <div class="screen-online-count" v-show="onlineCountVisible">
+      <i class="screen-online-dot"></i>
+      <span>当前在线：{{ onlineUser }}人</span>
+    </div>
     <button
       v-if="loaded && treeVisible"
       type="button"
@@ -51,6 +55,7 @@ import AssetDetailPanel from "./components/AssetDetailPanel.vue";
 import PixelStreamLoading from "./components/Loading.vue";
 import VideoMonitorDialog from "./components/VideoMonitorDialog.vue";
 import adminEntryIcon from "@/assets/img/admin-entry.png";
+import { syncOnlineCount } from "@/utils/onlineCount";
 
 export default {
   name: "DigitalTwinScreen",
@@ -79,7 +84,10 @@ export default {
       adminEntryIcon: adminEntryIcon,
       videoMonitorVisible: false,
       videoMonitorUrl: "",
-      pipelineShowCaseSent: false
+      pipelineShowCaseSent: false,
+      onlineUser: 1,
+      onlineTimer: null,
+      onlineCountVisible: false
     };
   },
   computed: {
@@ -129,6 +137,8 @@ export default {
     const self = this;
     this.userInfoLoading = false;
     window.addEventListener("ipmp-showcase", this.onDomShowCase);
+    this.refreshOnlineCount();
+    this.onlineTimer = setInterval(this.refreshOnlineCount, 60 * 1000);
     this.$nextTick(function() {
       self.applyPendingDetail();
       self.ensurePeerStreamVideo();
@@ -149,12 +159,21 @@ export default {
     this.applyPendingDetail();
   },
   beforeDestroy() {
+    if (this.onlineTimer) {
+      clearInterval(this.onlineTimer);
+      this.onlineTimer = null;
+    }
     this.$pixelStream.setSceneLoaded(false);
     this.unbindUeEvents();
     this.unbindPeerStreamRef();
     window.removeEventListener("ipmp-showcase", this.onDomShowCase);
   },
   methods: {
+    refreshOnlineCount() {
+      syncOnlineCount().then(count => {
+        this.onlineUser = count;
+      });
+    },
     applyPixelStreamId(el) {
       const url = this.pixelStreamUrl;
       if (!el || !url) return url;
@@ -426,9 +445,11 @@ export default {
       const showPlant =
         menu === this.$pixelStream.MENUS.PIPELINE_NETWORK_PLANT;
       this.treeVisible = showPlant;
+      this.onlineCountVisible = showPlant;
       if (showPlant) {
         this.showcaseIconVisible = true;
         this.markPixelStreamLoaded();
+        this.refreshOnlineCount();
       } else {
         this.detailVisible = false;
         this.$refs.treePanel && this.$refs.treePanel.clearCurrent();
@@ -617,6 +638,35 @@ export default {
   left: 18.2%;
   width: auto;
   right: 0.4%;
+}
+.screen-online-count {
+  position: fixed;
+  top: 6.5%;
+  right: 10.5%;
+  z-index: 4500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 9.3%;
+  height: 5.6%;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  font-family: Microsoft YaHei, "PingFang SC", sans-serif;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.screen-online-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #3dff9a;
+  box-shadow: 0 0 0 3px rgba(61, 255, 154, 0.35);
+  flex-shrink: 0;
 }
 </style>
 <style lang="less">

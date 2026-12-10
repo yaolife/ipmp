@@ -249,9 +249,9 @@ import {
   getUserRoleList,
   getPrivacyStatement,
   agreePrivacyStatement,
-  userActive,
-  getOnlineCount
+  userActive
 } from "@/api/api.js";
+import { fetchOnlineCount } from "@/utils/onlineCount";
 
 import { iconfont } from "@/utils/funcUtil";
 
@@ -481,14 +481,8 @@ export default {
      */
 
     getOnlineUserNum() {
-      getOnlineCount().then(result => {
-        if (result.data.code == "0") {
-          this.onlineUser = result.data.data;
-        } else {
-          //当前在线人数统计
-
-          this.onlineUser = 1;
-        }
+      fetchOnlineCount().then(count => {
+        this.onlineUser = count;
       });
     },
 
