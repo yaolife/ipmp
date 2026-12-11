@@ -1130,7 +1130,7 @@ export default {
 
       height: 16px;
 
-      background: rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.75) !important;
 
       margin: 2px 20px 0 20px;
     }

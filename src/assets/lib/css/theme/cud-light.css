@@ -45,7 +45,7 @@
   display: none !important;
 }
 .header-theme .nav .cud-logo-split {
-  background: rgba(255, 255, 255, 1);
+  background: rgba(255, 255, 255, 0.75) !important;
 }
 .header-theme .nav .cud-title-text {
   color: #FFF !important;
@@ -79,7 +79,7 @@
   display: none !important;
 }
 .header-dark .nav .cud-logo-split {
-  background: rgba(255, 255, 255, 1);
+  background: rgba(255, 255, 255, 0.75) !important;
 }
 .header-dark .nav .cud-title-text {
   color: #FFF !important;
