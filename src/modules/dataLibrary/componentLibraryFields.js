@@ -153,13 +153,13 @@ export default {
     "fields": [
       {
         "prop": "orificeCode",
-        "label": "编码",
+        "label": "孔板编码",
         "maxLength": 128,
         "maxBytes": 128
       },
       {
         "prop": "orificeName",
-        "label": "名称",
+        "label": "孔板名称",
         "maxLength": 255,
         "maxBytes": 255
       },

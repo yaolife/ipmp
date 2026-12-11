@@ -12,7 +12,7 @@
       <el-form :inline="true" :model="query" size="small" class="component-search" @submit.native.prevent="search">
         <el-form-item label="搜索">
           <el-input v-model="query.keyword" v-input-check="{ maxLength: 100 }" maxlength="100" clearable
-            :placeholder="'主管段 / ' + library.label + '名称 / 编码 / 声源名称'" @keyup.enter.native="search" @clear="search"></el-input>
+            :placeholder="'主管段 / ' + library.label + '名称 / ' + (kind === 'orifice' ? '孔板编码' : '编码') + ' / 声源名称'" @keyup.enter.native="search" @clear="search"></el-input>
         </el-form-item>
         <el-form-item label="所属机组">
           <el-select v-model="query.unitNo" clearable placeholder="全部机组" class="component-unit-select">
