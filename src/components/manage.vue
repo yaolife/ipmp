@@ -1123,8 +1123,6 @@ export default {
       margin-top: 0;
 
       object-fit: contain;
-
-      filter: brightness(0) invert(1);
     }
 
     .cud-logo-split {
