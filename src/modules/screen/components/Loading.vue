@@ -131,7 +131,7 @@ export default {
         font-size: 22px !important;
         font-weight: 700;
         line-height: 1.6;
-        color: #ffd666 !important;
+        color: #ff3333 !important;
         text-align: center;
       }
     }
