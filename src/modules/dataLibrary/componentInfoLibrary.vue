@@ -1,54 +1,68 @@
 <template>
-  <div class="component-library-page">
-    <el-card shadow="never" class="component-card">
-      <div class="component-heading">
-        <div><h3>{{ library.title }}</h3><span class="component-muted">展开主管段查看所属{{ library.label }}</span></div>
-        <div class="component-actions">
+  <div class="cud-commom-form-style">
+    <div class="cud__scroll--div">
+      <el-card>
+        <query-form
+          :key="kind"
+          :validate-input="true"
+          :queryFormId="'componentInfo-' + kind"
+          :queryFields="queryFields"
+          :loading="loading"
+          :showMoreSetting="false"
+          labelWidth="120px"
+          @resize="initMaxHeight"
+          @submit="search"
+          ref="queryForm"
+          class="cud-commom-form-search"
+        ></query-form>
+      </el-card>
+      <el-card>
+        <div class="table-button">
           <el-button size="small" :disabled="importing" @click="downloadTemplate">下载模板</el-button>
           <el-button size="small" :loading="exporting" @click="exportExcel">导出</el-button>
           <el-button size="small" type="primary" :loading="importing" @click="openImport">导入</el-button>
         </div>
-      </div>
-      <el-form :inline="true" :model="query" size="small" class="component-search" @submit.native.prevent="search">
-        <el-form-item label="搜索">
-          <el-input v-model="query.keyword" v-input-check="{ maxLength: 100 }" maxlength="100" clearable
-            :placeholder="'主管段 / ' + library.label + '名称 / ' + (kind === 'orifice' ? '孔板编码' : '编码') + ' / 声源名称'" @keyup.enter.native="search" @clear="search"></el-input>
-        </el-form-item>
-        <el-form-item label="所属机组">
-          <el-select v-model="query.unitNo" clearable placeholder="全部机组" class="component-unit-select">
-            <el-option v-for="unit in [1, 2, 3, 4, 5, 6]" :key="unit" :label="unit + '号机'" :value="unit"></el-option>
-          </el-select>
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" @click="search">查询</el-button>
-          <el-button @click="reset">重置</el-button>
-        </el-form-item>
-      </el-form>
-      <el-table :key="tableKey" :data="records" v-loading="loading" row-key="id" lazy :load="loadChildren"
-        :tree-props="{ children: 'children', hasChildren: 'hasChildren' }" border
-        :height="tableHeight" :row-class-name="rowClass" class="component-table">
-        <el-table-column prop="nodeName" label="主管段 / KKS（模型名称）" min-width="270" fixed="left" show-overflow-tooltip>
-          <template slot-scope="scope">
-            <span>{{ scope.row.nodeName }}</span>
-            <el-tag v-if="scope.row.hasChildren" size="mini" type="info" class="component-count">{{ scope.row.componentCount }}条</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column v-for="field in fields" :key="field.prop" :prop="field.prop" :label="field.label"
-          :min-width="field.width || 150" show-overflow-tooltip :formatter="formatCell"></el-table-column>
-        <el-table-column prop="parentName" label="关联主管段" min-width="170" show-overflow-tooltip></el-table-column>
-        <el-table-column label="操作" width="80" fixed="right" align="center">
-          <template slot-scope="scope">
-            <el-button v-if="!scope.row.hasChildren" type="text" size="small" @click="openEdit(scope.row)">编辑</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-      <div class="component-pagination">
-        <span class="component-muted">分页按主管段统计</span>
-        <el-pagination background :current-page="query.current" :page-size="query.size" :total="total"
-          :page-sizes="[10, 20, 50]" layout="total, sizes, prev, pager, next, jumper"
-          @size-change="changeSize" @current-change="changePage"></el-pagination>
-      </div>
-    </el-card>
+        <el-row class="cud__table--list" :style="{ height: computedTableHeight + 'px' }">
+          <el-table :key="tableKey" :data="records" v-loading="loading" row-key="id" lazy :load="loadChildren"
+            :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
+            :empty-text="$t('cm.nodata')" highlight-current-row border stripe
+            :max-height="computedTableHeight" :row-class-name="rowClass"
+            header-row-class-name="cud-office-table-header" class="cud-office-table component-table">
+            <el-table-column prop="nodeName" label="主管段 / KKS（模型名称）" min-width="270" fixed="left" align="center" header-align="center" show-overflow-tooltip>
+              <template slot-scope="scope">
+                <span>{{ scope.row.nodeName }}</span>
+                <el-tag v-if="scope.row.hasChildren" size="mini" type="info" class="component-count">{{ scope.row.componentCount }}条</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column v-for="field in fields" :key="field.prop" :prop="field.prop" :label="field.label"
+              :min-width="field.width || 150" align="center" header-align="center" show-overflow-tooltip :formatter="formatCell"></el-table-column>
+            <el-table-column prop="parentName" label="关联主管段" min-width="170" align="center" header-align="center" show-overflow-tooltip></el-table-column>
+            <el-table-column label="操作" width="80" fixed="right" align="center" header-align="center">
+              <template slot-scope="scope">
+                <el-button v-if="!scope.row.hasChildren" type="text" size="small" class="cud-common-operate-edit" @click="openEdit(scope.row)">编辑</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </el-row>
+        <el-row>
+          <div class="cud-special-pagination cud-special-pagination-button">
+            <el-pagination
+              popper-class="cud-pager-dropdown"
+              class="cud__page"
+              :current-page="query.current"
+              :page-size="query.size"
+              :total="total"
+              :page-sizes="[10, 20, 30, 40]"
+              :pager-count="5"
+              layout="total,sizes, prev, pager, next"
+              :disabled="loading"
+              @size-change="changeSize"
+              @current-change="changePage"
+            ></el-pagination>
+          </div>
+        </el-row>
+      </el-card>
+    </div>
     <input ref="fileInput" type="file" accept=".xlsx,.xls" hidden @change="importExcel">
     <el-dialog :title="'编辑' + library.label + '信息'" :visible.sync="dialogVisible" width="900px" append-to-body
       :close-on-click-modal="false" :close-on-press-escape="!saving" :show-close="!saving" class="component-editor">
@@ -90,14 +104,19 @@
 <script>
 import createApi from "./api/componentInfo";
 import LIBRARIES from "./componentLibraryFields";
+import queryForm from "@/components/common/queryForm";
+import { throttle, calcHeight } from "@/utils/funcUtil";
 import { inputTextBytes, sanitizeInput } from "@/utils/inputValidation";
+
+const UNIT_OPTIONS = [{ label: "全部", value: "" }].concat([1, 2, 3, 4, 5, 6].map(unit => ({ label: unit + "号机", value: unit })));
 
 export default {
   name: "ComponentInfoLibrary",
+  components: { queryForm },
   props: { kind: { type: String, required: true } },
   data() {
     return { query: { keyword: "", unitNo: undefined, current: 1, size: 10 }, appliedQuery: {},
-      records: [], total: 0, loading: false, tableKey: 0, requestId: 0, windowHeight: window.innerHeight,
+      records: [], total: 0, loading: false, tableKey: 0, requestId: 0, maxTableHeight: 0,
       form: {}, dialogVisible: false, saving: false, exporting: false,
       importing: false, importVisible: false, importFile: null };
   },
@@ -106,7 +125,13 @@ export default {
     fields() { return this.library.fields; },
     editableFields() { return this.fields.filter(field => !field.readonly); },
     api() { return createApi(this.library.base, this.library.label); },
-    tableHeight() { return Math.max(320, this.windowHeight - 330); },
+    computedTableHeight() { return this.maxTableHeight; },
+    queryFields() {
+      return [
+        { name: "keyword", label: "搜索", value: "", type: "input", display: true, order: 1, maxLength: 100, maxBytes: 100 },
+        { name: "unitNo", label: "所属机组", value: "", type: "select", display: true, order: 2, fieldMap: UNIT_OPTIONS }
+      ];
+    },
     rules() {
       const rules = {};
       this.fields.forEach(field => { rules[field.prop] = [{ validator: (rule, value, done) => {
@@ -116,12 +141,16 @@ export default {
       return rules;
     }
   },
-  watch: { kind() { this.dialogVisible = false; this.importVisible = false; this.importFile = null; this.reset(); } },
+  watch: { kind() { this.dialogVisible = false; this.importVisible = false; this.importFile = null; this.reset(); this.$nextTick(this.initMaxHeight); } },
   created() { this.load(); },
-  mounted() { window.addEventListener("resize", this.onResize); },
-  beforeDestroy() { this.requestId += 1; window.removeEventListener("resize", this.onResize); },
+  mounted() {
+    this.initMaxHeight();
+    this.throttleFunc = throttle(this.initMaxHeight, 500);
+    window.addEventListener("resize", this.throttleFunc);
+  },
+  beforeDestroy() { this.requestId += 1; window.removeEventListener("resize", this.throttleFunc); },
   methods: {
-    onResize() { this.windowHeight = window.innerHeight; },
+    initMaxHeight() { calcHeight(this); },
     rowClass({ row }) { return row.hasChildren ? "component-parent-row" : ""; },
     inputRule(field) { return { maxLength: field.maxLength, maxBytes: field.maxBytes, kind: field.multiline ? "multiline" : "text" }; },
     formatCell(row, column, value) {
@@ -152,7 +181,10 @@ export default {
         this.total = Number(page.total) || 0;
       } catch (error) {
         if (id === this.requestId) { this.total = 0; this.$message.error(error.message || this.library.label + "列表加载失败"); }
-      } finally { if (id === this.requestId) this.loading = false; }
+      } finally {
+        if (id === this.requestId) this.loading = false;
+        this.$nextTick(this.initMaxHeight);
+      }
     },
     async loadChildren(row, treeNode, resolve) {
       const id = this.requestId;
@@ -164,7 +196,14 @@ export default {
         if (id === this.requestId) this.$message.error((error.message || this.library.label + "加载失败") + "，请重新查询后展开");
       }
     },
-    search() { this.query.current = 1; this.load(); },
+    search(form) {
+      const queryForm = form || (this.$refs.queryForm && this.$refs.queryForm.getQueryForm()) || {};
+      const unitNo = queryForm.unitNo;
+      this.query.keyword = (queryForm.keyword || "").trim();
+      this.query.unitNo = unitNo === "" || unitNo === undefined || unitNo === null ? undefined : unitNo;
+      this.query.current = 1;
+      this.load();
+    },
     reset() { this.query = { keyword: "", unitNo: undefined, current: 1, size: this.query.size }; this.load(); },
     changeSize(size) { this.query.size = size; this.search(); },
     changePage(page) { this.query.current = page; this.load(); },
@@ -246,22 +285,51 @@ export default {
 </script>
 
 <style lang="less" scoped>
-.component-library-page { padding: 15px; }
-.component-card { border-radius: 6px; }
-.component-heading, .component-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.component-heading { margin-bottom: 20px; }
-.component-heading h3 { margin: 0 0 7px; font-size: 18px; font-weight: 600; color: #303133; }
-.component-muted { color: #909399; font-size: 12px; }
-.component-search /deep/ .el-input { width: 320px; }
-.component-search /deep/ .component-unit-select, .component-search /deep/ .component-unit-select .el-input { width: 120px; }
+.el-card.is-always-shadow {
+  margin-left: 15px;
+}
+/deep/ .el-button--text {
+  user-select: unset;
+}
+.table-button {
+  text-align: right;
+}
+.cud-commom-form-search /deep/ .el-form-item {
+  display: flex !important;
+  align-items: center !important;
+  margin-bottom: 0 !important;
+}
+.cud-commom-form-search /deep/ .el-form-item__label {
+  flex: 0 0 140px !important;
+  width: 140px !important;
+  float: none !important;
+  text-align: left !important;
+  justify-content: flex-start !important;
+  padding-right: 4px !important;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+}
+.cud-commom-form-search /deep/ .el-form-item__content {
+  flex: 0 0 auto !important;
+  margin-left: 0 !important;
+  float: none !important;
+  display: flex !important;
+  align-items: center !important;
+}
+.cud-commom-form-search /deep/ .el-form-item__content > .el-input,
+.cud-commom-form-search /deep/ .el-form-item__content > .el-select {
+  width: 200px !important;
+}
+/deep/ .cud-office-table th > .cell,
+/deep/ .cud-office-table td > .cell {
+  text-align: center;
+}
 .component-count { margin-left: 8px; }
 .component-table /deep/ .component-parent-row { background: #f3f6fa; font-weight: 600; }
-.component-pagination { margin-top: 18px; flex-wrap: wrap; }
 .component-identity { display: flex; flex-wrap: wrap; gap: 12px 28px; padding: 12px 16px; margin-bottom: 18px; background: #f5f7fa; color: #606266; border-radius: 4px; }
 .component-editor /deep/ .el-dialog { max-width: calc(100vw - 40px); }
 .component-editor /deep/ .el-dialog__body { max-height: 65vh; overflow: auto; }
 .component-editor /deep/ .el-select { width: 100%; }
 .component-editor /deep/ .el-form-item__label { line-height: 22px; padding-bottom: 6px; }
 .component-import-name { font-weight: 600; overflow-wrap: anywhere; }
-@media (max-width: 900px) { .component-heading { flex-wrap: wrap; } .component-search /deep/ .el-input { width: 250px; } }
 </style>
