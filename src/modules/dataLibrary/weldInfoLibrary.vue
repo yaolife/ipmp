@@ -131,7 +131,7 @@ export default {
       records: [], total: 0, loading: false, tableKey: 0, requestId: 0, maxTableHeight: 0,
       fields: FIELDS,
       queryFields: [
-        { name: "keyword", label: "搜索", value: "", type: "input", display: true, order: 1, maxLength: 100, maxBytes: 100 },
+        { name: "keyword", label: "关键词", placeholder: "主管段 / 焊缝名称 / 编码 / 不连续点名称", value: "", type: "input", display: true, order: 1, maxLength: 100, maxBytes: 100 },
         { name: "unitNo", label: "所属机组", value: "", type: "select", display: true, order: 2, fieldMap: UNIT_OPTIONS }
       ],
       form: {}, dialogVisible: false, saving: false, exporting: false,
@@ -305,31 +305,33 @@ export default {
 .table-button {
   text-align: right;
 }
-.cud-commom-form-search /deep/ .el-form-item {
+.cud-commom-form-search.cud-query-form /deep/ .el-form-item {
   display: flex !important;
   align-items: center !important;
   margin-bottom: 0 !important;
 }
-.cud-commom-form-search /deep/ .el-form-item__label {
-  flex: 0 0 140px !important;
-  width: 140px !important;
+.cud-commom-form-search.cud-query-form /deep/ .el-form-item__label {
+  flex: 0 0 auto !important;
+  width: auto !important;
   float: none !important;
   text-align: left !important;
   justify-content: flex-start !important;
-  padding-right: 4px !important;
+  padding-right: 8px !important;
   white-space: nowrap !important;
   word-break: keep-all !important;
 }
-.cud-commom-form-search /deep/ .el-form-item__content {
+.cud-commom-form-search.cud-query-form /deep/ .el-form-item__content {
   flex: 0 0 auto !important;
   margin-left: 0 !important;
   float: none !important;
   display: flex !important;
   align-items: center !important;
 }
-.cud-commom-form-search /deep/ .el-form-item__content > .el-input,
-.cud-commom-form-search /deep/ .el-form-item__content > .el-select {
-  width: 200px !important;
+.cud-commom-form-search.cud-query-form /deep/ .el-form-item__content > .el-input {
+  width: 460px !important;
+}
+.cud-commom-form-search.cud-query-form /deep/ .el-form-item__content > .el-select {
+  width: 160px !important;
 }
 /deep/ .cud-office-table th > .cell,
 /deep/ .cud-office-table td > .cell {

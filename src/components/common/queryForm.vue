@@ -94,7 +94,7 @@
                   v-model="queryForm[item.name]"
                   v-input-check="validateInput ? { maxLength: item.maxLength || 255, maxBytes: item.maxBytes } : null"
                   v-if="item.type === 'input'"
-                  :placeholder="$t('cm.pleaseEnter')"
+                  :placeholder="item.placeholder || $t('cm.pleaseEnter')"
                   :maxlength="item.maxLength"
                 ></el-input>
                 <!-- 下拉 -->
