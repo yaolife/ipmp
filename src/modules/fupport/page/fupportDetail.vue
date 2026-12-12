@@ -249,6 +249,35 @@
 
             <el-row :gutter="8">
               <el-col :span="6" class="my-el-col">
+                <el-form-item label="管段编号:" prop="pipeSegmentNo">
+                  <el-input
+                    v-input-check="{ maxLength: 50 }"
+                    v-model="detailInfo.pipeSegmentNo"
+                    placeholder="请输入"
+                    :disabled="pageType === 'view'"
+                    maxlength="50"
+                  ></el-input>
+                </el-form-item>
+              </el-col>
+
+              <el-col :span="6" class="my-el-col">
+                <el-form-item label="是否有效支撑:" prop="isEffectiveSupport">
+                  <el-select
+                    v-model="detailInfo.isEffectiveSupport"
+                    style="width: 100%"
+                    placeholder="请选择"
+                    :disabled="pageType === 'view'"
+                    clearable
+                  >
+                    <el-option label="否" :value="0"></el-option>
+                    <el-option label="是" :value="1"></el-option>
+                  </el-select>
+                </el-form-item>
+              </el-col>
+            </el-row>
+
+            <el-row :gutter="8">
+              <el-col :span="6" class="my-el-col">
                 <el-form-item label="流程图号:" prop="flowChartNumber">
                   <el-input v-input-check="{ maxLength: 128 }"
                     v-model="detailInfo.flowChartNumber"
@@ -930,6 +959,10 @@ export default {
 
         pipelineNumber: "",
 
+        pipeSegmentNo: "",
+
+        isEffectiveSupport: null,
+
         flowChartNumber: "",
 
         pipelineCoordinatesFlowChart: "",
@@ -1156,7 +1189,7 @@ export default {
 
         let data = res.data;
 
-        if (data.code === "0" && data.data.code === "0") {
+        if (String(data.code) === "0" && String(data.data.code) === "0") {
           this.pageMaintainList = data.data.data.records;
 
           this.maintainTotal = data.data.data.total;
@@ -1204,7 +1237,7 @@ export default {
 
         let data = res.data;
 
-        if (data.code === "0" && data.data.code === "0") {
+        if (String(data.code) === "0" && String(data.data.code) === "0") {
           this.pageMaintainRcList = data.data.data.records;
 
           this.maintainRcTotal = data.data.data.total;
@@ -1267,7 +1300,7 @@ export default {
     async loadFupportDetail() {
       const res = await api.getFupportDetailApi({ id: this.detailInfo.id });
 
-      if (res.data.code === "0") {
+      if (String(res.data.code) === "0") {
         this.detailInfo = res.data.data;
       }
     },
@@ -1282,7 +1315,7 @@ export default {
             .saveModifyFupportApi(this.detailInfo)
 
             .then(res => {
-              if (res.data.code === "0") {
+              if (String(res.data.code) === "0") {
                 this.$message.success(
                   this.pageType === "add" ? "新增成功" : "编辑成功"
                 );

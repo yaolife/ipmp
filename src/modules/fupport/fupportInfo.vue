@@ -129,6 +129,24 @@
             ></el-table-column>
             <el-table-column
               align="center"
+              prop="pipeSegmentNo"
+              label="管段编号"
+              min-width="120"
+              show-overflow-tooltip
+            ></el-table-column>
+            <el-table-column
+              align="center"
+              label="是否有效支撑"
+              min-width="120"
+            >
+              <template slot-scope="scope">
+                <span v-if="scope.row.isEffectiveSupport === 0">否</span>
+                <span v-else-if="scope.row.isEffectiveSupport === 1">是</span>
+                <span v-else>-</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              align="center"
               prop="roomNumber"
               label="房间号"
               min-width="100"

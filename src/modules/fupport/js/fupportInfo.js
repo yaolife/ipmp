@@ -461,7 +461,7 @@ export default {
         .getFupportListAPI(fullQueryParams)
 
         .then(result => {
-          if (result.data.code === "0") {
+          if (String(result.data.code) === "0") {
             this.tableData = result.data.data.records;
 
             this.total = result.data.data.total;
@@ -742,7 +742,7 @@ export default {
         .then(result => {
           this.deleteLoading = false;
 
-          if (result.data.code === "0") {
+          if (String(result.data.code) === "0") {
             this.$message.success("操作成功");
           } else {
             this.$message.error(result.data.msg || "操作失败");
@@ -819,7 +819,7 @@ export default {
         .then(result => {
           this.triggerLoading = false;
 
-          if (result.data.code === "0") {
+          if (String(result.data.code) === "0") {
             this.$message.success(result.data.msg);
           } else {
             const errContent = result.data.msg || "导入失败，请检查文件内容";
