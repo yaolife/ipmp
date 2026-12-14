@@ -208,6 +208,20 @@ const _router = new Router({
           meta: { menuCode: "dataWeldInfoLibrary" }
         },
         {
+          path: "/data/equipmentInfoLibrary",
+          name: "设备信息库",
+          component: componentInfoLibrary,
+          props: { kind: "equipment" },
+          meta: { menuCode: "dataEquipmentInfoLibrary" }
+        },
+        {
+          path: "/data/smallBranchInfoLibrary",
+          name: "小支管信息库",
+          component: componentInfoLibrary,
+          props: { kind: "smallBranch" },
+          meta: { menuCode: "dataSmallBranchInfoLibrary" }
+        },
+        {
           path: "/data/operatingConditionLibrary",
           name: "运行工况库",
           component: pipelineDataLibrary,

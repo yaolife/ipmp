@@ -31,6 +31,16 @@
         "resource": "dataWeldInfoLibrary"
       },
       {
+        "name": "lang.data_equipment_info_library",
+        "url": "/data/equipmentInfoLibrary",
+        "resource": "dataEquipmentInfoLibrary"
+      },
+      {
+        "name": "lang.data_small_branch_info_library",
+        "url": "/data/smallBranchInfoLibrary",
+        "resource": "dataSmallBranchInfoLibrary"
+      },
+      {
         "name": "lang.pipe_component_database",
         "url": "/pipeComponentDatabase",
         "resource": "pipeComponentDatabase"

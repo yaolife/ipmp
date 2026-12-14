@@ -91,7 +91,7 @@
     <el-dialog :title="'导入' + library.label + '信息'" :visible.sync="importVisible" width="540px" :close-on-click-modal="false" append-to-body>
       <p class="component-import-name">{{ importFile && importFile.name }}</p>
       <p>按“模型{{ library.label }}名称”匹配当前启用模型。只更新已有{{ library.label }}，不新建模型节点。</p>
-      <p>请使用本页模板。参数列留空会清空该项；关联主管段仅用于核对，不支持改绑。</p>
+      <p>{{ library.importHelp }}</p>
       <p>枚举按模板表头填写整数编码（例如：0否、1是）。压力与温度请按表头单位填写。</p>
       <div slot="footer">
         <el-button size="small" :disabled="importing" @click="importVisible = false">取消</el-button>
@@ -127,11 +127,8 @@ export default {
     api() { return createApi(this.library.base, this.library.label); },
     computedTableHeight() { return this.maxTableHeight; },
     queryFields() {
-      const placeholder = this.kind === "orifice"
-        ? "主管段 / 孔板名称 / 编码 / 声源名称"
-        : "主管段 / 阀门名称 / 编码 / 声源名称";
       return [
-        { name: "keyword", label: "关键词", placeholder: placeholder, value: "", type: "input", display: true, order: 1, maxLength: 100, maxBytes: 100 },
+        { name: "keyword", label: "关键词", placeholder: this.library.searchPlaceholder, value: "", type: "input", display: true, order: 1, maxLength: 100, maxBytes: 100 },
         { name: "unitNo", label: "所属机组", value: "", type: "select", display: true, order: 2, fieldMap: UNIT_OPTIONS }
       ];
     },
