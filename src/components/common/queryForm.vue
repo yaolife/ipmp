@@ -389,6 +389,8 @@ export default {
       this.fields.forEach(item => {
         this.$set(this.queryForm, item.name, item.value);
       });
+      //固定状态只读本地，不依赖接口返回
+      this.applyLocalFixed();
       //获取配置
       setTimeout(
         () => {
@@ -462,15 +464,42 @@ export default {
       //检查是否超出一行
       this.queryFormOverflow();
     },
-    //固定
+    //固定 / 取消固定：只写本地，不调用保存接口
     queryFormFixed() {
       this.isFixed = !this.isFixed;
       if (!this.isFixed && !this.isCollapse) {
         this.isCollapse = true;
       }
-      this.saveSetting();
+      this.saveLocalFixed();
       //检查是否超出一行
       this.queryFormOverflow();
+    },
+    readFixedMap() {
+      try {
+        const raw = localStorage.getItem("queryFormFixedMap");
+        const map = raw ? JSON.parse(raw) : {};
+        return map && typeof map === "object" ? map : {};
+      } catch (e) {
+        return {};
+      }
+    },
+    applyLocalFixed() {
+      if (!this.queryFormId) return;
+      const fixed = !!this.readFixedMap()[this.queryFormId];
+      this.isFixed = fixed;
+      if (fixed) {
+        this.isCollapse = false;
+      }
+    },
+    saveLocalFixed() {
+      if (!this.queryFormId) return;
+      try {
+        const map = this.readFixedMap();
+        map[this.queryFormId] = !!this.isFixed;
+        localStorage.setItem("queryFormFixedMap", JSON.stringify(map));
+      } catch (e) {
+        console.error("保存搜索条件固定状态失败", e);
+      }
     },
     //检查是否超出一行
     queryFormOverflow() {
@@ -522,11 +551,6 @@ export default {
       let setting = {};
       if (settings && settings.length > 0) {
         setting = settings.find((item) => item.queryId == this.queryFormId);
-      }
-      if (setting && setting.isFixed) {
-        //是否固定
-        this.isFixed = setting.isFixed;
-        this.isCollapse = this.isFixed ? false : true;
       }
       if (setting && setting.queryFields) {
         //字段定义配置
@@ -610,6 +634,7 @@ export default {
     //重置
     resetSetting() {
       this.isFixed = false;
+      this.saveLocalFixed();
       this.fields = JSON.parse(JSON.stringify(this.queryFields));
       this.saveSetting();
     },

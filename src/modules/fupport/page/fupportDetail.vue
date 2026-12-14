@@ -625,18 +625,24 @@
                 prop="unitNumber"
                 label="机组号"
                 min-width="80"
+                align="center"
+                header-align="center"
               ></el-table-column>
 
               <el-table-column
                 prop="systemNumber"
                 label="系统号"
                 min-width="120"
+                align="center"
+                header-align="center"
               ></el-table-column>
 
               <el-table-column
                 prop="supportHangerClassification"
                 label="支吊架分类"
                 min-width="120"
+                align="center"
+                header-align="center"
               ></el-table-column>
 
               <el-table-column
@@ -787,18 +793,24 @@
                 prop="unitNumber"
                 label="机组号"
                 min-width="80"
+                align="center"
+                header-align="center"
               ></el-table-column>
 
               <el-table-column
                 prop="systemNumber"
                 label="系统号"
                 min-width="120"
+                align="center"
+                header-align="center"
               ></el-table-column>
 
               <el-table-column
                 prop="supportHangerClassification"
                 label="支吊架分类"
                 min-width="120"
+                align="center"
+                header-align="center"
               ></el-table-column>
 
               <el-table-column
