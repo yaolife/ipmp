@@ -92,7 +92,7 @@ export default {
         itemValue: "",
         itemDesc: "",
         itemSortOrder: 0,
-        itemStatus: ""
+        itemStatus: true
       },
       dictVO: {
         id: "",
@@ -268,7 +268,7 @@ export default {
       this.dictItemVO.itemValue = "";
       this.dictItemVO.itemDesc = "";
       this.dictItemVO.itemSortOrder = 0;
-      this.dictItemVO.itemStatus = "";
+      this.dictItemVO.itemStatus = true;
       this.$nextTick(() => {
         this.$refs.dictItemform.resetFields();
       });
@@ -315,7 +315,7 @@ export default {
         this.$refs.dictForm.resetFields();
       });
     },
-    //添加同级节点
+    /** 新建根分类，使用本兼容接口约定的根标识；不依赖当前选择。 */
     insertDictAfter() {
       this.dictSaveAction = "add";
       this.dictVO = {
@@ -328,11 +328,12 @@ export default {
         dictType: "0"
       };
       this.configDictDialogVisible = true;
-      this.dictVO.supDictId = "****";
+      this.dictVO.supDictId = "0";
       this.dictVO.supDictName = "根节点";
     },
-    //添加子节点
+    /** 新建选中分类的子分类；关闭编辑窗口后仍须重置为新增动作。 */
     appendDict() {
+      this.dictSaveAction = "add";
       this.dictVO = {
         id: "",
         dictName: "",
@@ -425,6 +426,7 @@ export default {
         }
       }
     },
+    /** 编辑当前有效分类，兼容CUD历史根标识与当前兼容接口根标识。 */
     updateDict() {
       let _this = this;
       _this.dictSaveAction = "update";
@@ -447,7 +449,7 @@ export default {
           _this.dictVO.dictDesc = currentTreeNode.dictDesc;
           _this.dictVO.supDictId = currentTreeNode.supDictId;
 
-          if (currentTreeNode.supDictId === "****") {
+          if (!currentTreeNode.supDictId || currentTreeNode.supDictId === "0" || currentTreeNode.supDictId === "****") {
             _this.configDictDialogVisible = true;
             _this.dictVO.supDictName = "根节点";
           } else {
@@ -559,9 +561,15 @@ export default {
       this.dictQueryModelRemote.dictId = data.id;
       this.searchRemote();
     },
+    /**
+     * 按CUD分类名称过滤树。
+     * @param {string} value 用户输入的查询文本
+     * @param {Object} data 当前分类数据
+     * @return {boolean} 当前分类是否匹配
+     */
     filterDictTreeNode(value, data) {
       if (!value) return true;
-      return data.label.indexOf(value) !== -1;
+      return String(data.dictName || "").indexOf(value) !== -1;
     },
     filterDictTreeNodeRemote() {
       if (!value) return true;
@@ -738,7 +746,7 @@ export default {
             (this.dictItemVO.itemValue = ""),
             (this.dictItemVO.itemDesc = ""),
             (this.dictItemVO.itemSortOrder = 0),
-            (this.dictItemVO.itemStatus = "");
+            (this.dictItemVO.itemStatus = true);
           this.dictItemVO.dictId = currentTreeNode.id;
           this.dictItemVO.supItemId = ""
         }
@@ -755,7 +763,7 @@ export default {
         (this.dictItemVO.itemValue = ""),
         (this.dictItemVO.itemDesc = ""),
         (this.dictItemVO.itemSortOrder = 0),
-        (this.dictItemVO.itemStatus = "");
+        (this.dictItemVO.itemStatus = true);
       this.dictItemVO.dictId = currentTreeNode.id;
       this.dictItemVO.supItemId = row.id;
     },
@@ -882,7 +890,9 @@ export default {
         }
       });
     },
+    /** 编码尚未填写时由表单校验提示，避免先填写标签就发出不完整的重复检查。 */
     checkduplicate() {
+      if (!this.dictItemVO.itemCode) return;
       let _this = this;
       let param = {};
       param.itemText = _this.dictItemVO.itemText;
@@ -1008,33 +1018,28 @@ export default {
     showBtn(btn) {
       return hasPermission(btn);
     },
+    /** 刷新字典树并保留仍存在的选择；删除最后一个分类后同步清空右侧旧项。 */
     initTree() {
-      let _this = this;
-      _this.clearnode = true;
-      _this.dictFilterText = "";
-      let param = {};
-      param.dictName = "";
-      param.dictStatus = 1;
-      _this.treeLoading = true;
-      dictAPI.DictTreeAPI(param).then(res => {
-        if (res.code === "0") {
-          _this.treeLoading = false;
-          _this.dictData = res.data;
-          if (_this.flag) {
-            _this.$nextTick(() => {
-              _this.$refs.dictTree.setCurrentKey(_this.dictData[0].id);
-              _this.dictQueryModel.dictId  = _this.dictData[0].id
-              let params = {
-                dictId: _this.dictData[0].id
-              };
-              _this.queryDictItemList(params);
-              _this.flag = false
-            });
-          }
-
-        } else {
-          _this.treeLoading = false;
+      this.clearnode = true;
+      this.dictFilterText = "";
+      this.treeLoading = true;
+      dictAPI.DictTreeAPI({}).then(res => {
+        this.treeLoading = false;
+        if (res.code !== "0") {
+          this.$message.error(res.msg || "字典加载失败");
+          return;
         }
+        this.dictData = Array.isArray(res.data) ? res.data : [];
+        this.$nextTick(() => {
+          const previous = this.$refs.dictTree.getNode(this.dictQueryModel.dictId);
+          const current = previous ? previous.data : this.dictData[0];
+          this.dictItemTableData = [];
+          this.dictQueryModel.dictId = current ? current.id : "";
+          this.$refs.dictTree.setCurrentKey(current ? current.id : null);
+          this.clearnode = !current;
+          if (current) this.queryDictItemList({ dictId: current.id });
+          this.flag = false;
+        });
       });
     },
     //高度设置

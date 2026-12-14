@@ -48,6 +48,7 @@ var BIZ_API_PATHS = [
   "/data-weld-infos",
   "/data-valve-infos",
   "/data-orifice-infos",
+  "/data-dictionaries",
   "/fupportInfo",
   "/sdims",
   "/system",

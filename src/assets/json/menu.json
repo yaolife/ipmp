@@ -126,6 +126,11 @@
         "name": "lang.api_manage",
         "url": "/apiManage",
         "resource": "apiManage"
+      },
+      {
+        "name": "dict.dict_brand",
+        "url": "/dict",
+        "resource": "dict_manage"
       }
     ]
   }

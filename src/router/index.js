@@ -23,6 +23,8 @@ import componentInfoLibrary from "@/modules/dataLibrary/componentInfoLibrary.vue
 // 系统管理
 import logManage from "@/modules/logManage/logManage.vue";
 import apiManage from "@/modules/system/apiManage/apiManage.vue";
+// 复用CUD原有字典界面，维护与计算读取共用同一套原生表。
+import dictManage from "@/modules/dict/dict_manage.vue";
 // 分析治理 / LOF
 import lofLedger from "@/modules/lof/ledger.vue";
 import qualitativeAssessment from "@/modules/lof/qualitativeAssessment.vue";
@@ -156,6 +158,12 @@ const _router = new Router({
           name: "接口管理",
           component: apiManage,
           meta: "apiManage"
+        },
+        {
+          path: "/dict",
+          name: "数据字典",
+          component: dictManage,
+          meta: { menuCode: "dict_manage" }
         },
         {
           path: "/lof/ledger",

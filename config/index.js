@@ -30,6 +30,7 @@ const BIZ_PROXY_PATHS = [
     "/data-weld-infos",
     "/data-valve-infos",
     "/data-orifice-infos",
+    "/data-dictionaries",
     "/fupportInfo",
     "/sdims",
     "/system",
