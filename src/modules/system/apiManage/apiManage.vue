@@ -102,7 +102,7 @@
               width="80"
             >
               <template slot-scope="scope">
-                <span :style="{background: scope.row.isEnable==='0'?'greenyellow':'gray'}">{{scope.row.isEnable=='0'?"启用":"停用"}}</span>
+                <span :class="scope.row.isEnable == '0' ? 'enable-text is-on' : 'enable-text is-off'">{{scope.row.isEnable=='0'?"启用":"停用"}}</span>
               </template>
             </el-table-column>
 
@@ -467,6 +467,15 @@
     vertical-align: middle;
     color: #606266;
     white-space: nowrap;
+  }
+  .enable-text {
+    font-weight: 600;
+    &.is-on {
+      color: #00b42a;
+    }
+    &.is-off {
+      color: #86909c;
+    }
   }
   // 状态圆点样式
   .status-dot {

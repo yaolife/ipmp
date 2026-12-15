@@ -89,8 +89,7 @@ export default {
       onlineUser: 1,
       onlineTimer: null,
       onlineCountVisible: false,
-      accessAllowed3D: false,
-      accessTipTimer: null
+      accessAllowed3D: false
     };
   },
   computed: {
@@ -157,10 +156,6 @@ export default {
       clearInterval(this.onlineTimer);
       this.onlineTimer = null;
     }
-    if (this.accessTipTimer) {
-      clearTimeout(this.accessTipTimer);
-      this.accessTipTimer = null;
-    }
     this.$pixelStream.setSceneLoaded(false);
     this.unbindUeEvents();
     this.unbindPeerStreamRef();
@@ -190,13 +185,7 @@ export default {
         .catch(() => {});
     },
     showAccessBusyTip() {
-      const self = this;
       this.loadingHint = "前方资源火爆,请稍后重试";
-      if (this.accessTipTimer) clearTimeout(this.accessTipTimer);
-      this.accessTipTimer = setTimeout(function() {
-        self.loadingHint = "";
-        self.accessTipTimer = null;
-      }, 5000);
     },
     startScreenBusiness() {
       const self = this;

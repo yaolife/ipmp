@@ -208,25 +208,29 @@
                       ></el-table-column>
                       <!-- <el-table-column align="left" type="index" :label="$t('cm.no')" width="70"></el-table-column> -->
                       <el-table-column
-                        align="left"
+                        align="center"
+                        header-align="center"
                         show-overflow-tooltip
                         prop="itemText"
                         :label="$t('dict.dict_item_name')"
                       ></el-table-column>
                       <el-table-column
-                        align="left"
+                        align="center"
+                        header-align="center"
                         show-overflow-tooltip
                         prop="itemValue"
                         :label="$t('dict.dict_item_val')"
                       ></el-table-column>
                       <el-table-column
                         width="100"
-                        align="left"
+                        align="center"
+                        header-align="center"
                         prop="itemCode"
                         :label="$t('dict.dict_item_code')"
                       ></el-table-column>
                       <el-table-column
-                        align="left"
+                        align="center"
+                        header-align="center"
                         prop="itemStatus"
                         width="100"
                         :label="$t('dict.dict_item_status')"
@@ -270,18 +274,21 @@
                         </template>
                       </el-table-column>
                       <el-table-column
-                        align="left"
+                        align="center"
+                        header-align="center"
                         prop="itemSortOrder"
                         width="100"
                         :label="$t('dict.dict_item_order')"
                       ></el-table-column>
                       <el-table-column
-                        align="left"
+                        align="center"
+                        header-align="center"
                         prop="itemDesc"
                         :label="$t('dict.dict_item_desc')"
                       ></el-table-column>
                       <el-table-column
-                        align="left"
+                        align="center"
+                        header-align="center"
                         :label="$t('cm.operate')"
                         width="200"
                       >
@@ -763,7 +770,10 @@ export default dictManage;
   padding: 0;
   width: 60px;
   text-align: center;
-  margin-left: -3px;
+}
+/deep/ .cud__tree--right .el-table th.is-center > .cell,
+/deep/ .cud__tree--right .el-table td.is-center > .cell {
+  text-align: center;
 }
 .cud-cm-config-left {
   margin-top: 40px;
@@ -782,6 +792,7 @@ export default dictManage;
   display: flex;
   text-align: center;
   align-items: center;
+  justify-content: center;
   width: 100%;
   height: 32px;
   line-height: 32px;
