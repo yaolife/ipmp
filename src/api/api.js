@@ -5,19 +5,21 @@ import qs from "qs";
 // 获取菜单权限
 
 export const getMenuPermission = params => {
-  return axios.post("/uau/perm/getMenuPermission?userId=" + params);
+  return axios.post("user/perm/getMenuPermission", params);
 };
 
 // 获取按钮权限
 
 export const getPermissionList = params => {
-  return axios.post("/uau/perm/getPermissions?userId=" + params);
+  return axios.post("user/perm/getPermissions", params);
 };
 
 // 获取当前登录人员uau权限
 
 export const getUserRoleList = params => {
-  return axios.post("/uau/perm/queryUserRoles", params);
+  return axios.post("user/perm/queryUserRoles", params);
+
+  //return axios.post("user/getCurrentUser", params);
 };
 
 // 获取当前用户所有角色
@@ -46,7 +48,9 @@ export const getOnlineUsers = params => {
 
 export const getUserLoginCountList = params => {
   return axios
+
     .get("/hrcenter/user-login-log/getUserLoginCountList")
+
     .then(res => res.data);
 };
 

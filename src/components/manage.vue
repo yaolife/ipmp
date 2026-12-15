@@ -249,8 +249,10 @@ import {
   getUserRoleList,
   getPrivacyStatement,
   agreePrivacyStatement,
-  userActive
+  userActive,
+  getMenuPermission
 } from "@/api/api.js";
+
 import { fetchOnlineCount } from "@/utils/onlineCount";
 
 import { iconfont } from "@/utils/funcUtil";
@@ -308,7 +310,9 @@ export default {
 
       activeIndex: "",
 
-      menus: normalizeLocalMenus(menuData),
+      //menus: normalizeLocalMenus(menuData),
+
+      menus: [],
 
       treeMenuList: [],
 
@@ -397,8 +401,6 @@ export default {
   created() {
     this.defaultActive = this.$route.path;
 
-    this.getMenuManagerGetFormMenuTree();
-
     this.$nextTick(async () => {
       await this.getNowUser(); //获取当前用户信息，右上角展示
 
@@ -474,16 +476,51 @@ export default {
       }
     },
 
-    /**
-
-     * 统计在线人数
-
-     */
+    /** 统计在线人数 */
 
     getOnlineUserNum() {
       fetchOnlineCount().then(count => {
         this.onlineUser = count;
       });
+    },
+
+    /**
+
+     * 用 UAU 授权码集合过滤本地菜单树。
+
+     * 依据：本地 menu.json 的 resource 字段。
+
+     * 规则：
+
+     *   1. 叶子节点（有 url）：resource 被授权才保留
+
+     *   2. 目录节点（有 children）：递归过滤，子项全被过滤掉则自己也隐藏
+
+     *   3. hidden 的一律不显示
+
+     */
+
+    filterMenuByGranted(menus, grantedSet) {
+      const result = [];
+
+      (menus || []).forEach(menu => {
+        if (menu.hidden) return;
+
+        if (menu.children && menu.children.length > 0) {
+          const keptChildren = this.filterMenuByGranted(
+            menu.children,
+            grantedSet
+          );
+
+          if (keptChildren.length > 0) {
+            result.push(Object.assign({}, menu, { children: keptChildren }));
+          }
+        } else if (menu.resource && grantedSet.has(menu.resource)) {
+          result.push(Object.assign({}, menu));
+        }
+      });
+
+      return result;
     },
 
     //初始化搜索
@@ -670,11 +707,7 @@ export default {
       sessionStorage.setItem("totalMenu", JSON.stringify(this.menus));
     },
 
-    /**
-
-     * 获取按钮权限
-
-     */
+    /** 获取按钮权限 */
 
     async getBtnPermission(userId) {
       let _this = this;
@@ -709,7 +742,7 @@ export default {
           sessionStorage.setItem("role", roleStr);
         }
 
-        getPermissionList(userId)
+        getPermissionList({ userId: userId })
           .then(result => {
             if (result.status == "200" && result.data.code == "0") {
               //保存按钮权限到store
@@ -740,20 +773,96 @@ export default {
 
     // 获取菜单权限
 
-    getMenuPerm(user) {
-      this.getMenuManagerGetFormMenuTree();
+    async getMenuPerm(user) {
+      //user 是一个对象
 
-      if (!user || typeof user !== "string" || user.indexOf("]") < 2) {
-        return;
-      }
+      //梁","nowUserName":"[P645360]曾国梁"
 
-      this.getBtnPermission(user.substr(1, user.indexOf("]") - 1));
+      if (!user) return null;
+
+      const userId = user.substr(1, user.indexOf("]") - 1);
+
+      // 按钮权限（内部逻辑未改动）
+
+      this.getBtnPermission(userId);
+
+      // 菜单权限：拿到就用过滤结果；拿不到才回退本地全量
+
+      //const filtered = await this.getUauMenuPerm(userId);
+
+      //临时控制 关注这里
+
+      // if (1 != 1 || filtered === null) {
+
+      //   await this.getMenuManagerGetFormMenuTree();
+
+      // }
+
+      await this.getMenuManagerGetFormMenuTree();
+
+      return filtered;
     },
 
     //是否显示菜单
 
     showMenu() {
       return true;
+    },
+
+    /** 从UAU统一授权系统中获取权限，并过滤本地菜单 */
+
+    getUauMenuPerm(userId) {
+      if (sessionStorage.getItem("totalMenu")) {
+        return sessionStorage.getItem("totalMenu");
+      }
+
+      return getMenuPermission({ userId: userId })
+        .then(result => {
+          const body = (result && result.data) || {};
+
+          if (String(body.code) !== "0" || !Array.isArray(body.data)) {
+            console.warn("UAU 菜单权限返回异常：", result);
+
+            return null; // null = 未获取到，交给上层回退本地全量
+          }
+
+          // 直接取 menuCode 作为授权集合，不做任何映射
+
+          const grantedSet = new Set(
+            body.data.map(item => item.menuCode).filter(Boolean)
+          );
+
+          console.log("[菜单权限] UAU 授权码：", Array.from(grantedSet));
+
+          // 本地结构 + 授权集合过滤
+
+          const filtered = this.filterMenuByGranted(
+            normalizeLocalMenus(menuData),
+
+            grantedSet
+          );
+
+          console.log(
+            "[菜单权限] 过滤后菜单：",
+            JSON.parse(JSON.stringify(filtered))
+          );
+
+          // 只允许显示被授权菜单
+
+          this.menus = Object.freeze(filtered);
+
+          store.commit("setNavTree", filtered);
+
+          sessionStorage.setItem("totalMenu", JSON.stringify(filtered));
+
+          return filtered;
+        })
+
+        .catch(err => {
+          console.error("获取 UAU 菜单权限失败", err);
+
+          return null;
+        });
     },
 
     //是否显示菜单（内网/解耦）
@@ -801,17 +910,7 @@ export default {
         if (sessionStorage.getItem("user")) {
           //解耦版本
 
-          // if (process.env.AUTH_TYPE !== "AEP") {
-
-          //   //授权系统返回的数据需特殊处理
-
-          //   _this.getAuthMenuPerm(sessionStorage.getItem("user"));
-
-          // } else {
-
           _this.getMenuPerm(sessionStorage.getItem("user"));
-
-          // }
 
           _this.nowUser = sessionStorage.getItem("user");
 
@@ -835,7 +934,7 @@ export default {
 
           // 获取当前登陆人uau权限
 
-          const userRole = await getUserRoleList({});
+          const userRole = await getUserRoleList({ user: _this.nowUser });
 
           let userArr = userRole.data.data.map(item => {
             return item.roleName;
@@ -851,23 +950,13 @@ export default {
 
           //解耦版本
 
-          // if (process.env.AUTH_TYPE !== "AEP") {
+          let userObj = result.data.data;
 
-          //   //授权系统返回的数据需特殊处理
-
-          //   _this.getAuthMenuPerm(result.data.data);
-
-          // } else {
-
-          _this.getMenuPerm(result.data.data);
-
-          // }
+          _this.getMenuPerm(userObj.nowUserName);
         }
       } catch (e) {
         console.error("获取用户信息失败，使用本地菜单", e);
       }
-
-      await _this.getMenuManagerGetFormMenuTree();
     },
 
     //切换用户
@@ -895,10 +984,6 @@ export default {
 
             this.$nextTick(() => {
               location.href = "/";
-
-              // this.$router.push("/");
-
-              // this.$router.go(0);
             });
           });
         })
@@ -1261,7 +1346,11 @@ export default {
 
 .el-menu--collapse .menu-font-span1
 
+
+
 /* 隐藏单个一级菜单项的箭头 */
+
+
 
 .single-level-menu /deep/.el-submenu__icon-arrow {
   display: none;
@@ -1453,26 +1542,43 @@ export default {
 
 .cud-online-user {
   display: inline-flex;
+
   align-items: center;
+
   gap: 8px;
+
   margin-left: 18px;
+
   padding: 4px 14px;
+
   color: #ffffff;
+
   font-size: 16px;
+
   font-weight: 700;
+
   line-height: 22px;
+
   letter-spacing: 1px;
+
   border-radius: 20px;
+
   background: rgba(255, 255, 255, 0.22);
+
   border: 1px solid rgba(255, 255, 255, 0.7);
 }
 
 .cud-online-user::before {
   content: "";
+
   width: 10px;
+
   height: 10px;
+
   border-radius: 50%;
+
   background-color: #3dff9a;
+
   box-shadow: 0 0 0 3px rgba(61, 255, 154, 0.35);
 }
 </style>
