@@ -69,6 +69,7 @@ export const lang = {
     data_weld_info_library: "焊缝信息库",
     data_valve_info_library: "阀门信息库",
     data_orifice_info_library: "孔板信息库",
+    data_vibration_failure_records: "历史振动失效记录",
     data_equipment_info_library: "设备信息库",
     data_small_branch_info_library: "小支管信息库",
     data_material_library: "材料信息库",

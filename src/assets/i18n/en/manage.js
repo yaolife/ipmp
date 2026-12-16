@@ -60,6 +60,7 @@ export const lang = {
   data_weld_info_library: 'Weld Information Library',
   data_valve_info_library: 'Valve Information Library',
   data_orifice_info_library: 'Orifice Information Library',
+  data_vibration_failure_records: "Historical Vibration Failure Records",
   data_equipment_info_library: 'Equipment Information Library',
   data_small_branch_info_library: 'Small Branch Information Library',
   data_material_library: 'Material Information Library',

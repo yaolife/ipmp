@@ -14,7 +14,7 @@ export default {
       },
       {
         "prop": "componentType",
-        "label": "阀门类型",
+        "label": "模型元件类型",
         "readonly": true,
         "options": [
           {
@@ -48,12 +48,47 @@ export default {
         ]
       },
       {
+        "prop": "valveType",
+        "label": "阀门类型",
+        "options": [
+          { "value": 0, "label": "球阀" },
+          { "value": 1, "label": "全通径钢球阀" },
+          { "value": 2, "label": "缩径钢球阀" },
+          { "value": 3, "label": "截止阀" },
+          { "value": 4, "label": "蝶阀" },
+          { "value": 5, "label": "闸阀" }
+        ]
+      },
+      {
+        "prop": "pipeSegmentNo",
+        "label": "管段编号",
+        "readonly": true,
+        "maxLength": 500,
+        "maxBytes": 500
+      },
+      {
         "prop": "nominalDiameter",
         "label": "公称通径(mm)",
         "numeric": true,
         "integerDigits": 12,
         "fractionDigits": 6,
         "positive": true
+      },
+      {
+        "prop": "valveLengthMm",
+        "label": "阀门长度(mm)",
+        "readonly": true,
+        "numeric": true,
+        "integerDigits": 16,
+        "fractionDigits": 8
+      },
+      {
+        "prop": "valveMassKg",
+        "label": "阀门质量(kg)",
+        "readonly": true,
+        "numeric": true,
+        "integerDigits": 16,
+        "fractionDigits": 8
       },
       {
         "prop": "operationMode",
@@ -94,6 +129,78 @@ export default {
             "label": "是"
           }
         ]
+      },
+      {
+        "prop": "fastValveRiskLevel",
+        "label": "有快速启闭阀（P6）",
+        "options": [
+          { "value": 0, "label": "低：否" },
+          { "value": 2, "label": "高：是" }
+        ]
+      },
+      {
+        "prop": "valveDownstreamOfPump",
+        "label": "阀门是否处于泵下游",
+        "options": [ { "value": 0, "label": "否" }, { "value": 1, "label": "是" } ]
+      },
+      {
+        "prop": "pipeRatedPressurePa",
+        "label": "管道额定压力(Pa)",
+        "numeric": true,
+        "integerDigits": 16,
+        "fractionDigits": 8
+      },
+      {
+        "prop": "noiseReductionValve",
+        "label": "是否为安装降噪构件的阀门",
+        "options": [ { "value": 0, "label": "否" }, { "value": 1, "label": "是" } ]
+      },
+      {
+        "prop": "downstreamPressurePa",
+        "label": "下游压力(Pa.a)",
+        "numeric": true,
+        "integerDigits": 16,
+        "fractionDigits": 8
+      },
+      {
+        "prop": "soundSpeed",
+        "label": "流体中的声速(m/s)",
+        "readonly": true,
+        "numeric": true,
+        "integerDigits": 16,
+        "fractionDigits": 8
+      },
+      {
+        "prop": "isChokedFlow",
+        "label": "是否存在音速流动条件",
+        "readonly": true,
+        "options": [ { "value": 0, "label": "否" }, { "value": 1, "label": "是" } ]
+      },
+      {
+        "prop": "upstreamPipeLengthM",
+        "label": "上游管道长度(m)",
+        "numeric": true,
+        "integerDigits": 16,
+        "fractionDigits": 8
+      },
+      {
+        "prop": "zeroFlowPumpHeadPa",
+        "label": "零流量泵压头(Pa)",
+        "numeric": true,
+        "integerDigits": 16,
+        "fractionDigits": 8
+      },
+      {
+        "prop": "upstreamConnection",
+        "label": "上游连接",
+        "maxLength": 500,
+        "maxBytes": 500
+      },
+      {
+        "prop": "downstreamConnection",
+        "label": "下游连接",
+        "maxLength": 500,
+        "maxBytes": 500
       },
       {
         "prop": "annualActions",
@@ -139,7 +246,7 @@ export default {
       },
       {
         "prop": "soundSilencerDb",
-        "label": "降噪量(dB)",
+        "label": "阀门声功率级降低量级(dB)",
         "numeric": true,
         "integerDigits": 16,
         "fractionDigits": 8,
@@ -242,6 +349,8 @@ export default {
       { "prop": "thermowellType", "label": "热套管类型", "readonly": true, "options": [
         { "value": 0, "label": "直型" }, { "value": 1, "label": "锥型" }, { "value": 2, "label": "台阶型" }
       ] },
+      { "prop": "thermowellSchedule", "label": "热套管母管Sch", "readonly": true, "numeric": true, "integerDigits": 16, "fractionDigits": 8 },
+      { "prop": "thermowellFluidViscosity", "label": "热套管流体粘度(cP)", "readonly": true, "numeric": true, "integerDigits": 16, "fractionDigits": 9 },
       { "prop": "thermowellReinforcement", "label": "开孔补强情况", "readonly": true, "options": [
         { "value": 0, "label": "否" }, { "value": 1, "label": "是" }
       ] },

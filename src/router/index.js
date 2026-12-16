@@ -18,6 +18,7 @@ import delegation from "@/modules/delegation/delegation";
 import modelManage from "@/modules/modelManage/modelManage";
 // 管道数据基础库：维护管道详情导入时用于匹配的参数模板。
 import pipelineDataLibrary from "@/modules/dataLibrary/pipelineDataLibrary.vue";
+import vibrationFailureRecords from "@/modules/dataLibrary/vibrationFailureRecords.vue";
 import weldInfoLibrary from "@/modules/dataLibrary/weldInfoLibrary.vue";
 import componentInfoLibrary from "@/modules/dataLibrary/componentInfoLibrary.vue";
 // 系统管理
@@ -112,6 +113,12 @@ const _router = new Router({
           component: nopermission
         },
         // 资产管理
+        {
+          path: "/data/vibrationFailureRecords",
+          name: "历史振动失效记录",
+          component: vibrationFailureRecords,
+          meta: { menuCode: "dataVibrationFailureRecords" }
+        },
         {
           path: "/pipeDatabase",
           name: "管道数据库",

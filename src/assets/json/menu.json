@@ -41,6 +41,11 @@
         "resource": "dataSmallBranchInfoLibrary"
       },
       {
+        "name": "lang.data_vibration_failure_records",
+        "url": "/data/vibrationFailureRecords",
+        "resource": "dataVibrationFailureRecords"
+      },
+      {
         "name": "lang.pipe_component_database",
         "url": "/pipeComponentDatabase",
         "resource": "pipeComponentDatabase"
