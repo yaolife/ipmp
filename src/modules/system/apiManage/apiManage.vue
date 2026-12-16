@@ -57,7 +57,8 @@
             <el-table-column
               label="接口名(中文)"
               prop="interfaceNameCh"
-              align="left"
+              align="center"
+              header-align="center"
               width="160"
               show-overflow-tooltip
             />
@@ -65,14 +66,16 @@
             <el-table-column
               label="接口名(英文)"
               prop="interfaceNameEn"
-              align="left"
+              align="center"
+              header-align="center"
               width="160"
               show-overflow-tooltip
             />
             <el-table-column
               label="接口URL"
               prop="downInterfaceUrl"
-              align="left"
+              align="center"
+              header-align="center"
               width="350"
               show-overflow-tooltip
             />
@@ -293,6 +296,12 @@
 <style lang="less" scoped>
   /deep/ .el-button--text {
     user-select: unset;
+  }
+  /deep/ .cud-office-table th > .cell,
+  /deep/ .cud-office-table td > .cell {
+    text-align: center;
+    -webkit-box-pack: center;
+    justify-content: center;
   }
   /deep/ .el-form-item__label {
     white-space: nowrap;
