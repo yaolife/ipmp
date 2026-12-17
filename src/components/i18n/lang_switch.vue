@@ -12,31 +12,17 @@
 
 <script>
 import { mapMutations, mapState } from "vuex";
-import axios from "@/api/http";
+
+const localLanguages = [
+  { code: "pt", name: "葡萄牙语" },
+  { code: "en", name: "English" },
+  { code: "cn", name: "中文" },
+];
 
 export default {
   name: "langSwitch",
   created() {
-    if (localStorage.getItem("langList")) {
-      if (process.env.AUTH_TYPE !== "AEP") {
-        //语言列表
-        this.setLanguages([
-          { code: "pt", name: "葡萄牙语" },
-          { code: "en", name: "English" },
-          { code: "cn", name: "中文" },
-        ]);
-      } else {
-        let langList = JSON.parse(localStorage.getItem("langList"));
-        this.setLanguages(langList);
-      }
-    } else {
-      this.init();
-    }
-  },
-  data() {
-    return {
-      langList: [],
-    };
+    this.setLanguages(localLanguages);
   },
   computed: {
     ...mapState({ languages: (state) => state.i18n.languages }),
@@ -81,36 +67,6 @@ export default {
   },
   methods: {
     ...mapMutations(["setLanguage", "setLanguages"]),
-    init() {
-      //解耦版本
-      if (process.env.AUTH_TYPE !== "AEP") {
-        //语言列表
-        this.setLanguages([
-          { code: "pt", name: "葡萄牙语" },
-          { code: "en", name: "English" },
-          { code: "cn", name: "中文" },
-        ]);
-      } else {
-        axios.post(this.$api.i18n.i18nLang.list, {}).then((res) => {
-          if (res.data.code === "0") {
-            this.langList = [];
-            res.data.data.forEach((item) => {
-              this.langList.push({ code: item.langCode, name: item.langName });
-            });
-            localStorage.setItem("langList", JSON.stringify(this.langList));
-            this.setLanguages(this.langList);
-          }
-          // if (res.data.code === "0") {
-          //   this.setLanguages(
-          //     res.data.data.map(item => ({
-          //       code: item.langCode,
-          //       name: item.langName
-          //     }))
-          //   );
-          // }
-        });
-      }
-    },
   },
 };
 </script>

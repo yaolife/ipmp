@@ -5,7 +5,12 @@ import qs from "qs";
 // 获取菜单权限
 
 export const getMenuPermission = params => {
-  return axios.post("user/perm/getMenuPermission", params);
+  const userId = params && params.userId != null ? String(params.userId) : "";
+  // 工号同时放在查询参数上。只放 JSON body 时，后端按登录缓存返回菜单，新授权不会出现
+  return axios.post(
+    "user/perm/getMenuPermission?userId=" + encodeURIComponent(userId),
+    params || {}
+  );
 };
 
 // 获取按钮权限

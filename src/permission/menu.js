@@ -6,8 +6,7 @@
  * @FilePath: \4.2.0-node16\cud4demo-ui\src\permission\menu.js
  * @Description:
  */
-// 判断用户是否拥有操作权限
-// 当前部署无 UAU 授权服务，打包到 nginx 后一律放行本地 menu.json
+// 侧边栏菜单由 user/perm/getMenuPermission 决定，这里不再用本地 menu.json 拦截路由
 export function hasMenuPermission() {
     return true;
 }

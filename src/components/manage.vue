@@ -261,24 +261,211 @@ import store from "@/store";
 
 import { hasPermission } from "@/permission/btn";
 
-import menuData from "@/assets/json/menu.json";
+function firstValue(item, keys) {
+  if (!item) return "";
+  for (let i = 0; i < keys.length; i++) {
+    const value = item[keys[i]];
+    if (value !== undefined && value !== null && value !== "") return value;
+  }
+  return "";
+}
 
-function normalizeLocalMenus(raw) {
-  const source = Array.isArray(raw)
-    ? raw
-    : (raw && (raw.default || raw.menus)) || [];
+function resolveUserId(user) {
+  if (!user || typeof user !== "string") return "";
+  const end = user.indexOf("]");
+  if (user.charAt(0) === "[" && end > 1) return user.substring(1, end);
+  return user;
+}
 
-  const visible = item => item && item.hidden !== true;
+function isHiddenMenu(item) {
+  if (!item) return true;
+  if (
+    item.hidden === true ||
+    item.hidden === "true" ||
+    item.hidden === 1 ||
+    item.hidden === "1"
+  ) {
+    return true;
+  }
+  if (item.isHidden === true || item.isHidden === "true" || item.isHidden === 1) {
+    return true;
+  }
+  if (
+    item.isShow === false ||
+    item.isShow === "false" ||
+    item.isShow === 0 ||
+    item.isShow === "0"
+  ) {
+    return true;
+  }
+  if (item.visible === false || item.visible === "false" || item.visible === 0) {
+    return true;
+  }
+  if (item.isDisabled === true || item.isDisabled === "true") return true;
+  return false;
+}
 
-  return source.filter(visible).map(item => {
-    const children = (item.children || []).filter(visible).map(child => {
-      return Object.assign({}, child, {
-        children: (child.children || []).filter(visible)
-      });
-    });
+function isButtonMenu(item) {
+  const type = String(
+    item.menuType != null
+      ? item.menuType
+      : item.type != null
+      ? item.type
+      : item.resourceType != null
+      ? item.resourceType
+      : ""
+  ).toLowerCase();
+  return type === "1" || type === "2" || type === "button" || type === "btn";
+}
 
-    return Object.assign({}, item, { children: children });
+function childListOf(item) {
+  const children =
+    item.children ||
+    item.childList ||
+    item.childMenus ||
+    item.subMenus ||
+    item.child ||
+    item.nodes ||
+    item.functionList;
+  return Array.isArray(children) ? children : null;
+}
+
+function collectRouteMap(routes, map) {
+  (routes || []).forEach(route => {
+    const meta = route.meta;
+    const code = typeof meta === "string" ? meta : meta && meta.menuCode;
+    if (
+      code &&
+      route.path &&
+      route.path.charAt(0) === "/" &&
+      route.path.indexOf("*") === -1 &&
+      !map[code]
+    ) {
+      map[code] = {
+        path: route.path.replace(/\/:[^/]+/g, ""),
+        name: route.name || ""
+      };
+    }
+    if (route.children && route.children.length) {
+      collectRouteMap(route.children, map);
+    }
   });
+  return map;
+}
+
+function normalizeMenuUrl(url, code, routeMap) {
+  let value = url || (routeMap[code] && routeMap[code].path) || "";
+  if (!value) return "";
+  if (value.charAt(0) !== "/" && value.indexOf("http") !== 0) {
+    value = "/" + value;
+  }
+  return value;
+}
+
+function mapPermissionNode(item, routeMap) {
+  if (!item || isHiddenMenu(item)) return null;
+  const code = String(
+    firstValue(item, ["menuCode", "resource", "code", "permission", "resCode"]) ||
+      ""
+  );
+  const children = (childListOf(item) || [])
+    .map(child => mapPermissionNode(child, routeMap))
+    .filter(Boolean);
+  const route = routeMap[code] || {};
+  const name =
+    firstValue(item, [
+      "name",
+      "menuName",
+      "resourceName",
+      "title",
+      "resName",
+      "functionName"
+    ]) ||
+    route.name ||
+    code;
+  const url = children.length
+    ? ""
+    : normalizeMenuUrl(
+        firstValue(item, [
+          "url",
+          "menuUrl",
+          "path",
+          "href",
+          "menuPath",
+          "resUrl"
+        ]),
+        code,
+        routeMap
+      );
+  // 纯按钮不进侧边栏；有地址或子菜单的授权项要保留
+  if (isButtonMenu(item) && !url && !children.length) return null;
+  if (!name || (!url && !children.length)) return null;
+  const iconNor = firstValue(item, ["iconNor", "icon", "menuIcon", "iconUrl"]);
+  const menu = {
+    name: name,
+    resource: code,
+    url: url,
+    children: children
+  };
+  if (iconNor) menu.iconNor = iconNor;
+  if (item.badge) menu.badge = item.badge;
+  if (item.authType) menu.authType = item.authType;
+  return menu;
+}
+
+function hasNestedChildren(list) {
+  return (list || []).some(item => {
+    const children = childListOf(item);
+    return children && children.length > 0;
+  });
+}
+
+function buildTreeFromFlat(list) {
+  const nodes = list.map(item => Object.assign({}, item, { children: [] }));
+  const byId = {};
+  const byCode = {};
+  nodes.forEach(node => {
+    const id = firstValue(node, ["menuId", "id", "resourceId"]);
+    const code = firstValue(node, ["menuCode", "resource", "code"]);
+    if (id) byId[String(id)] = node;
+    if (code) byCode[String(code)] = node;
+  });
+  const roots = [];
+  nodes.forEach(node => {
+    const parentKey = firstValue(node, [
+      "parentId",
+      "pid",
+      "parentMenuId",
+      "parentCode",
+      "parentMenuCode"
+    ]);
+    const parent = parentKey
+      ? byId[String(parentKey)] || byCode[String(parentKey)]
+      : null;
+    if (parent && parent !== node) parent.children.push(node);
+    else roots.push(node);
+  });
+  const linked =
+    roots.length !== nodes.length || roots.some(item => item.children.length);
+  return linked ? roots : list;
+}
+
+function menusFromPermission(data, routeMap) {
+  let list = data;
+  if (data && !Array.isArray(data)) {
+    list =
+      data.menus ||
+      data.menuList ||
+      data.list ||
+      data.records ||
+      data.children ||
+      [];
+  }
+  if (!Array.isArray(list)) return [];
+  const source = hasNestedChildren(list) ? list : buildTreeFromFlat(list);
+  return source
+    .map(item => mapPermissionNode(item, routeMap))
+    .filter(Boolean);
 }
 
 import LangSwitch from "./i18n/lang_switch";
@@ -309,8 +496,6 @@ export default {
       userDept: "",
 
       activeIndex: "",
-
-      //menus: normalizeLocalMenus(menuData),
 
       menus: [],
 
@@ -484,45 +669,6 @@ export default {
       });
     },
 
-    /**
-
-     * 用 UAU 授权码集合过滤本地菜单树。
-
-     * 依据：本地 menu.json 的 resource 字段。
-
-     * 规则：
-
-     *   1. 叶子节点（有 url）：resource 被授权才保留
-
-     *   2. 目录节点（有 children）：递归过滤，子项全被过滤掉则自己也隐藏
-
-     *   3. hidden 的一律不显示
-
-     */
-
-    filterMenuByGranted(menus, grantedSet) {
-      const result = [];
-
-      (menus || []).forEach(menu => {
-        if (menu.hidden) return;
-
-        if (menu.children && menu.children.length > 0) {
-          const keptChildren = this.filterMenuByGranted(
-            menu.children,
-            grantedSet
-          );
-
-          if (keptChildren.length > 0) {
-            result.push(Object.assign({}, menu, { children: keptChildren }));
-          }
-        } else if (menu.resource && grantedSet.has(menu.resource)) {
-          result.push(Object.assign({}, menu));
-        }
-      });
-
-      return result;
-    },
-
     //初始化搜索
 
     searchInit(val) {
@@ -656,7 +802,7 @@ export default {
     },
 
     secondMenuClick(show, subitem) {
-      if (show && !this.collapse && subitem.children.length > 0) {
+      if (show && !this.collapse && subitem.children && subitem.children.length > 0) {
         this.isLastShow = !this.isLastShow;
       }
     },
@@ -696,15 +842,15 @@ export default {
     },
 
     iconfontFn(icon) {
+      if (!icon) return "";
       return iconfont(icon);
     },
 
-    async getMenuManagerGetFormMenuTree() {
-      const menus = normalizeLocalMenus(menuData);
-
-      this.menus = Object.freeze(menus);
-
-      sessionStorage.setItem("totalMenu", JSON.stringify(this.menus));
+    applyPermissionMenus(menus) {
+      const list = menus || [];
+      this.menus = Object.freeze(list);
+      store.commit("setNavTree", list);
+      return list;
     },
 
     /** 获取按钮权限 */
@@ -774,33 +920,13 @@ export default {
     // 获取菜单权限
 
     async getMenuPerm(user) {
-      //user 是一个对象
+      if (!user || typeof user !== "string") return null;
 
-      //梁","nowUserName":"[P645360]曾国梁"
-
-      if (!user) return null;
-
-      const userId = user.substr(1, user.indexOf("]") - 1);
-
-      // 按钮权限（内部逻辑未改动）
+      const userId = resolveUserId(user);
+      if (!userId) return null;
 
       this.getBtnPermission(userId);
-
-      // 菜单权限：拿到就用过滤结果；拿不到才回退本地全量
-
-      //const filtered = await this.getUauMenuPerm(userId);
-
-      //临时控制 关注这里
-
-      // if (1 != 1 || filtered === null) {
-
-      //   await this.getMenuManagerGetFormMenuTree();
-
-      // }
-
-      await this.getMenuManagerGetFormMenuTree();
-
-      return filtered;
+      return this.getUauMenuPerm(userId);
     },
 
     //是否显示菜单
@@ -809,59 +935,40 @@ export default {
       return true;
     },
 
-    /** 从UAU统一授权系统中获取权限，并过滤本地菜单 */
+    /** 每次进入布局都重新请求权限菜单，避免会话缓存挡住最新授权 */
 
     getUauMenuPerm(userId) {
-      if (sessionStorage.getItem("totalMenu")) {
-        return sessionStorage.getItem("totalMenu");
-      }
+      sessionStorage.removeItem("permMenuTree");
+
+      const routeMap = collectRouteMap(
+        (this.$router && this.$router.options && this.$router.options.routes) ||
+          [],
+        {}
+      );
 
       return getMenuPermission({ userId: userId })
         .then(result => {
           const body = (result && result.data) || {};
+          const code = body.code != null ? String(body.code) : "";
+          const payload = body.data != null ? body.data : body;
+          const ok =
+            code === "0" ||
+            code === "200" ||
+            (code === "" &&
+              (Array.isArray(payload) ||
+                (payload && typeof payload === "object")));
 
-          if (String(body.code) !== "0" || !Array.isArray(body.data)) {
-            console.warn("UAU 菜单权限返回异常：", result);
-
-            return null; // null = 未获取到，交给上层回退本地全量
+          if (!ok) {
+            console.warn("菜单权限返回异常：", result);
+            return this.applyPermissionMenus([]);
           }
 
-          // 直接取 menuCode 作为授权集合，不做任何映射
-
-          const grantedSet = new Set(
-            body.data.map(item => item.menuCode).filter(Boolean)
-          );
-
-          console.log("[菜单权限] UAU 授权码：", Array.from(grantedSet));
-
-          // 本地结构 + 授权集合过滤
-
-          const filtered = this.filterMenuByGranted(
-            normalizeLocalMenus(menuData),
-
-            grantedSet
-          );
-
-          console.log(
-            "[菜单权限] 过滤后菜单：",
-            JSON.parse(JSON.stringify(filtered))
-          );
-
-          // 只允许显示被授权菜单
-
-          this.menus = Object.freeze(filtered);
-
-          store.commit("setNavTree", filtered);
-
-          sessionStorage.setItem("totalMenu", JSON.stringify(filtered));
-
-          return filtered;
+          const menus = menusFromPermission(payload, routeMap);
+          return this.applyPermissionMenus(menus);
         })
-
         .catch(err => {
-          console.error("获取 UAU 菜单权限失败", err);
-
-          return null;
+          console.error("获取菜单权限失败", err);
+          return this.applyPermissionMenus([]);
         });
     },
 
@@ -955,7 +1062,7 @@ export default {
           _this.getMenuPerm(userObj.nowUserName);
         }
       } catch (e) {
-        console.error("获取用户信息失败，使用本地菜单", e);
+        console.error("获取用户信息失败，菜单未加载", e);
       }
     },
 
