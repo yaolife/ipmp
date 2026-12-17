@@ -399,7 +399,7 @@ export default {
     "base": "/data-small-branch-infos",
     "searchPlaceholder": "主管段 / 小支管名称 / 支管编号 / 所属管段",
     "editableProps": ["operatingPressure", "sbcWallThickness", "sbcOuterDiameter", "operatingTemperature", "sbcMassFlow", "fluidDensity", "sbcClosed"],
-    "importHelp": "请使用本页模板。维护字段留空会清空该项；支管内径、接头连接类型和双相钢标记由现有参数自动计算，导入时不覆盖这些派生值。关联主管段仅用于核对。",
+    "importHelp": "请使用本页模板。维护字段留空会清空该项；支管内径和接头连接类型由支管参数自动计算，导入时不覆盖这些派生值。管道材料及双相钢标记在管道数据中维护。关联主管段仅用于核对。",
     "fields": [
       { "prop": "sbcCode", "label": "支管编号", "maxLength": 255, "maxBytes": 255 },
       { "prop": "sbcParentSegment", "label": "所属管段", "maxLength": 255, "maxBytes": 255 },
@@ -414,7 +414,6 @@ export default {
       { "prop": "branchInnerDiameter", "label": "支管内径(mm，自动计算并存储)", "numeric": true, "integerDigits": 24, "fractionDigits": 8, "readonly": true },
       { "prop": "sbcLength", "label": "支管长度(m)", "numeric": true, "integerDigits": 24, "fractionDigits": 8 },
       { "prop": "isButtWeldBranchSeat", "label": "连接是否为对焊管座", "readonly": true, "options": [ { "value": 0, "label": "否" }, { "value": 1, "label": "是" } ] },
-      { "prop": "isDuplexSteel", "label": "管道材料是否为双相钢", "readonly": true, "options": [ { "value": 0, "label": "否" }, { "value": 1, "label": "是" } ] },
       { "prop": "sbcType", "label": "SBC类型", "options": [
         { "value": 0, "label": "Type 1 悬臂支管" }, { "value": 1, "label": "Type 2 同主管连续支管" },
         { "value": 2, "label": "Type 3 带中间支撑连续支管" }, { "value": 3, "label": "Type 4 跨不同主管连续支管" }

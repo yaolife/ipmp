@@ -33,6 +33,9 @@
             <template slot-scope="scope">{{ dictionaryLabel("schedule", scope.row.wallScheduleCode) }}</template>
           </el-table-column>
           <el-table-column prop="materialGrade" label="材料牌号" min-width="175" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="isDuplexSteel" label="是否双相钢" width="110" align="center">
+            <template slot-scope="scope">{{ duplexSteelLabel(scope.row.isDuplexSteel) }}</template>
+          </el-table-column>
           <el-table-column prop="materialCategory" label="材料类型" min-width="110" align="center"></el-table-column>
           <el-table-column prop="fatigueLimitMpa" label="常温疲劳极限（MPa）" width="170" align="right"></el-table-column>
           <el-table-column prop="operatingTemperatureC" label="运行温度（℃）" width="140" align="right"></el-table-column>
@@ -251,6 +254,11 @@ export default {
       const options = this[type + "Options"] || [];
       const option = options.find(item => Number(item.value) === Number(value));
       return option ? option.label : "编码" + value;
+    },
+    duplexSteelLabel(value) {
+      if (value === 1) return "是";
+      if (value === 0) return "否";
+      return "—";
     },
     search() { this.query.current = 1; this.load(); },
     reset() { this.query = { keyword: "", current: 1, size: this.query.size }; this.load(); },
