@@ -587,6 +587,10 @@ export default {
   created() {
     this.defaultActive = this.$route.path;
 
+    if (process.env.NODE_ENV === "development") {
+      this.getMenuManagerGetFormMenuTree();
+    }
+
     this.$nextTick(async () => {
       await this.getNowUser(); //获取当前用户信息，右上角展示
 
@@ -936,6 +940,11 @@ export default {
 
       const userId = resolveUserId(user);
       if (!userId) return null;
+
+      // 外网本地开发无法依赖菜单权限服务，开发模式固定使用仓库菜单配置。
+      if (process.env.NODE_ENV === "development") {
+        return this.getMenuManagerGetFormMenuTree();
+      }
 
       this.getBtnPermission(userId);
       const permittedMenus = await this.getUauMenuPerm(userId);
