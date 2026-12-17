@@ -980,6 +980,10 @@ export default {
           }
 
           const menus = menusFromPermission(payload, routeMap);
+          // 外网开发环境可能连到权限服务但暂时没有菜单数据，空列表按接口不可用处理并使用本地菜单。
+          if (!menus.length) {
+            return null;
+          }
           return this.applyPermissionMenus(menus);
         })
         .catch(err => {
