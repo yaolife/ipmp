@@ -5,6 +5,7 @@ export default {
     "label": "阀门",
     "base": "/data-valve-infos",
     "searchPlaceholder": "主管段 / 阀门名称 / 编码 / 声源名称",
+    "editableProps": ["valveType", "fastValveRiskLevel", "valveDownstreamOfPump", "downstreamPressurePa"],
     "fields": [
       {
         "prop": "valveCode",
@@ -191,6 +192,14 @@ export default {
         "fractionDigits": 8
       },
       {
+        "prop": "staticPressureDropPa",
+        "label": "静压压降(Pa)",
+        "readonly": true,
+        "numeric": true,
+        "integerDigits": 16,
+        "fractionDigits": 8
+      },
+      {
         "prop": "upstreamConnection",
         "label": "上游连接",
         "maxLength": 500,
@@ -315,6 +324,23 @@ export default {
             "label": "是"
           }
         ]
+      },
+      {
+        "prop": "soundSpeed",
+        "label": "流体中的声速(m/s)",
+        "readonly": true,
+        "numeric": true,
+        "integerDigits": 16,
+        "fractionDigits": 8
+      },
+      {
+        "prop": "isChokedFlow",
+        "label": "是否存在音速流动条件",
+        "readonly": true,
+        "options": [
+          { "value": 0, "label": "否" },
+          { "value": 1, "label": "是" }
+        ]
       }
     ]
   },
@@ -322,10 +348,10 @@ export default {
     "title": "设备信息库",
     "label": "设备",
     "base": "/data-equipment-infos",
-    "searchPlaceholder": "主管段 / 设备编号 / 设备类型 / 报告编号",
-    "importHelp": "请使用本页模板。设备手工维护字段留空会清空该项；管段编号、热套管类型、尺寸、Etw、材料密度和动力粘度等自动带出字段为只读，导入时以模型树及详情数据为准。关联主管段仅用于核对。",
+    "searchPlaceholder": "设备编号 / 设备类型 / 报告编号",
+    "editableProps": ["deviceType", "compressorSurgeLevel", "surgeStallInfo", "lowFlowOperation", "thermowellMaterialType"],
+    "importHelp": "请使用本页模板。设备手工维护字段留空会清空该项；热套管类型、尺寸、Etw、材料密度和动力粘度等自动带出字段为只读。",
     "fields": [
-      { "prop": "pipeSegmentNo", "label": "管段编号", "readonly": true, "maxLength": 500, "maxBytes": 500 },
       { "prop": "deviceType", "label": "设备类型", "maxLength": 128, "maxBytes": 128 },
       { "prop": "compressorSurgeLevel", "label": "离心压缩机旋转失速风险", "options": [
         { "value": 0, "label": "低：无失速特性" },
@@ -372,6 +398,7 @@ export default {
     "label": "小支管",
     "base": "/data-small-branch-infos",
     "searchPlaceholder": "主管段 / 小支管名称 / 支管编号 / 所属管段",
+    "editableProps": ["operatingPressure", "sbcWallThickness", "sbcOuterDiameter", "operatingTemperature", "sbcMassFlow", "fluidDensity", "sbcClosed"],
     "importHelp": "请使用本页模板。维护字段留空会清空该项；支管内径、接头连接类型和双相钢标记由现有参数自动计算，导入时不覆盖这些派生值。关联主管段仅用于核对。",
     "fields": [
       { "prop": "sbcCode", "label": "支管编号", "maxLength": 255, "maxBytes": 255 },
@@ -384,7 +411,7 @@ export default {
       { "prop": "fluidDensity", "label": "介质密度ρ(kg/m³)", "numeric": true, "integerDigits": 24, "fractionDigits": 8 },
       { "prop": "soundSpeed", "label": "声速(m/s)", "numeric": true, "integerDigits": 24, "fractionDigits": 8 },
       { "prop": "dynamicViscosity", "label": "动力粘度系数(Pa·s)", "numeric": true, "integerDigits": 24, "fractionDigits": 8 },
-      { "prop": "branchInnerDiameter", "label": "支管内径(mm，自动计算)", "numeric": true, "integerDigits": 24, "fractionDigits": 8, "readonly": true },
+      { "prop": "branchInnerDiameter", "label": "支管内径(mm，自动计算并存储)", "numeric": true, "integerDigits": 24, "fractionDigits": 8, "readonly": true },
       { "prop": "sbcLength", "label": "支管长度(m)", "numeric": true, "integerDigits": 24, "fractionDigits": 8 },
       { "prop": "isButtWeldBranchSeat", "label": "连接是否为对焊管座", "readonly": true, "options": [ { "value": 0, "label": "否" }, { "value": 1, "label": "是" } ] },
       { "prop": "isDuplexSteel", "label": "管道材料是否为双相钢", "readonly": true, "options": [ { "value": 0, "label": "否" }, { "value": 1, "label": "是" } ] },

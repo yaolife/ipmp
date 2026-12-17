@@ -260,6 +260,7 @@ import { iconfont } from "@/utils/funcUtil";
 import store from "@/store";
 
 import { hasPermission } from "@/permission/btn";
+import menuData from "@/assets/json/menu.json";
 
 function firstValue(item, keys) {
   if (!item) return "";
@@ -853,6 +854,17 @@ export default {
       return list;
     },
 
+    async getMenuManagerGetFormMenuTree() {
+      const menus = JSON.parse(JSON.stringify(menuData));
+
+      this.menus = Object.freeze(menus);
+
+      store.commit("setNavTree", menus);
+
+      sessionStorage.setItem("totalMenu", JSON.stringify(this.menus));
+      return menus;
+    },
+
     /** 获取按钮权限 */
 
     async getBtnPermission(userId) {
@@ -926,7 +938,11 @@ export default {
       if (!userId) return null;
 
       this.getBtnPermission(userId);
-      return this.getUauMenuPerm(userId);
+      const permittedMenus = await this.getUauMenuPerm(userId);
+      if (permittedMenus === null) {
+        return this.getMenuManagerGetFormMenuTree();
+      }
+      return permittedMenus;
     },
 
     //是否显示菜单
@@ -960,7 +976,7 @@ export default {
 
           if (!ok) {
             console.warn("菜单权限返回异常：", result);
-            return this.applyPermissionMenus([]);
+            return null;
           }
 
           const menus = menusFromPermission(payload, routeMap);
@@ -968,7 +984,7 @@ export default {
         })
         .catch(err => {
           console.error("获取菜单权限失败", err);
-          return this.applyPermissionMenus([]);
+          return null;
         });
     },
 

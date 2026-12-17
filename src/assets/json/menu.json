@@ -5,59 +5,87 @@
     "resource": "workbench3",
     "children": [
       {
-        "name": "lang.pipe_database",
-        "url": "/pipeDatabase",
-        "resource": "pipeDatabase",
-        "badge": "draftCount"
+        "name": "lang.asset_pipeline_model",
+        "resource": "assetPipelineModel",
+        "children": [
+          {
+            "name": "lang.pipe_database",
+            "url": "/pipeDatabase",
+            "resource": "pipeDatabase",
+            "badge": "draftCount"
+          },
+          {
+            "name": "lang.pipe_component_database",
+            "url": "/pipeComponentDatabase",
+            "resource": "pipeComponentDatabase"
+          },
+          {
+            "name": "lang.model_manage",
+            "url": "/modelManage",
+            "resource": "modelManage"
+          },
+          {
+            "name": "lang.digital_twin",
+            "url": "/YJ3DVP",
+            "resource": "digitalTwin",
+            "hidden": true
+          }
+        ]
       },
       {
-        "name": "lang.hanger_database",
-        "url": "/hangerDatabase",
-        "resource": "hangerDatabase"
+        "name": "lang.asset_component_libraries",
+        "resource": "assetComponentLibraries",
+        "children": [
+          {
+            "name": "lang.hanger_database",
+            "url": "/hangerDatabase",
+            "resource": "hangerDatabase"
+          },
+          {
+            "name": "lang.data_valve_info_library",
+            "url": "/data/valveInfoLibrary",
+            "resource": "dataValveInfoLibrary"
+          },
+          {
+            "name": "lang.data_orifice_info_library",
+            "url": "/data/orificeInfoLibrary",
+            "resource": "dataOrificeInfoLibrary"
+          },
+          {
+            "name": "lang.data_weld_info_library",
+            "url": "/data/weldInfoLibrary",
+            "resource": "dataWeldInfoLibrary"
+          },
+          {
+            "name": "lang.data_equipment_info_library",
+            "url": "/data/equipmentInfoLibrary",
+            "resource": "dataEquipmentInfoLibrary"
+          },
+          {
+            "name": "lang.data_small_branch_info_library",
+            "url": "/data/smallBranchInfoLibrary",
+            "resource": "dataSmallBranchInfoLibrary"
+          },
+          {
+            "name": "lang.isometric_drawing_library",
+            "url": "/data/isometricDrawingInfoLibrary",
+            "resource": "isometricDrawingInfoLibrary"
+          },
+          {
+            "name": "lang.lof_pipeline_library",
+            "url": "/lof/pipelines",
+            "resource": "lofPipelineLibrary"
+          },
+          {
+            "name": "lang.data_vibration_failure_records",
+            "url": "/data/vibrationFailureRecords",
+            "resource": "dataVibrationFailureRecords"
+          }
+        ]
       },
       {
-        "name": "lang.data_valve_info_library",
-        "url": "/data/valveInfoLibrary",
-        "resource": "dataValveInfoLibrary"
-      },
-      {
-        "name": "lang.data_orifice_info_library",
-        "url": "/data/orificeInfoLibrary",
-        "resource": "dataOrificeInfoLibrary"
-      },
-      {
-        "name": "lang.data_weld_info_library",
-        "url": "/data/weldInfoLibrary",
-        "resource": "dataWeldInfoLibrary"
-      },
-      {
-        "name": "lang.data_equipment_info_library",
-        "url": "/data/equipmentInfoLibrary",
-        "resource": "dataEquipmentInfoLibrary"
-      },
-      {
-        "name": "lang.data_small_branch_info_library",
-        "url": "/data/smallBranchInfoLibrary",
-        "resource": "dataSmallBranchInfoLibrary"
-      },
-      {
-        "name": "lang.data_vibration_failure_records",
-        "url": "/data/vibrationFailureRecords",
-        "resource": "dataVibrationFailureRecords"
-      },
-      {
-        "name": "lang.pipe_component_database",
-        "url": "/pipeComponentDatabase",
-        "resource": "pipeComponentDatabase"
-      },
-      {
-        "name": "lang.model_manage",
-        "url": "/modelManage",
-        "resource": "modelManage"
-      },
-      {
-        "name": "lang.pipe_data_library",
-        "resource": "pipeDataLibrary",
+        "name": "lang.asset_material_operating_libraries",
+        "resource": "assetMaterialOperatingLibraries",
         "children": [
           {
             "name": "lang.data_material_library",
@@ -70,12 +98,6 @@
             "resource": "dataOperatingConditionLibrary"
           }
         ]
-      },
-      {
-        "name": "lang.digital_twin",
-        "url": "/YJ3DVP",
-        "resource": "digitalTwin",
-        "hidden": true
       }
     ]
   },

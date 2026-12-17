@@ -23,20 +23,21 @@
           <el-button size="small" type="primary" :loading="importing" @click="openImport">导入</el-button>
         </div>
         <el-row class="cud__table--list" :style="{ height: computedTableHeight + 'px' }">
-          <el-table :key="tableKey" :data="records" v-loading="loading" row-key="id" lazy :load="loadChildren"
+          <el-table :key="tableKey" :data="records" v-loading="loading" row-key="id"
+            :lazy="kind !== 'equipment'" :load="kind === 'equipment' ? undefined : loadChildren"
             :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
             :empty-text="$t('cm.nodata')" highlight-current-row border stripe
             :max-height="computedTableHeight" :row-class-name="rowClass"
             header-row-class-name="cud-office-table-header" class="cud-office-table component-table">
-            <el-table-column prop="nodeName" label="主管段 / KKS（模型名称）" min-width="270" fixed="left" align="center" header-align="center" show-overflow-tooltip>
+            <el-table-column prop="nodeName" :label="kind === 'equipment' ? '设备编号' : '主管段 / KKS（模型名称）'" min-width="270" fixed="left" align="center" header-align="center" show-overflow-tooltip>
               <template slot-scope="scope">
                 <span>{{ scope.row.nodeName }}</span>
-                <el-tag v-if="scope.row.hasChildren" size="mini" type="info" class="component-count">{{ scope.row.componentCount }}条</el-tag>
+                <el-tag v-if="kind !== 'equipment' && scope.row.hasChildren" size="mini" type="info" class="component-count">{{ scope.row.componentCount }}条</el-tag>
               </template>
             </el-table-column>
             <el-table-column v-for="field in fields" :key="field.prop" :prop="field.prop" :label="field.label"
               :min-width="field.width || 150" align="center" header-align="center" show-overflow-tooltip :formatter="formatCell"></el-table-column>
-            <el-table-column prop="parentName" label="关联主管段" min-width="170" align="center" header-align="center" show-overflow-tooltip></el-table-column>
+            <el-table-column v-if="kind !== 'equipment'" prop="parentName" label="关联主管段" min-width="170" align="center" header-align="center" show-overflow-tooltip></el-table-column>
             <el-table-column label="操作" width="80" fixed="right" align="center" header-align="center">
               <template slot-scope="scope">
                 <el-button v-if="!scope.row.hasChildren" type="text" size="small" class="cud-common-operate-edit" @click="openEdit(scope.row)">编辑</el-button>
@@ -66,7 +67,7 @@
     <input ref="fileInput" type="file" accept=".xlsx,.xls" hidden @change="importExcel">
     <el-dialog :title="'编辑' + library.label + '信息'" :visible.sync="dialogVisible" width="900px" append-to-body
       :close-on-click-modal="false" :close-on-press-escape="!saving" :show-close="!saving" class="component-editor">
-      <div class="component-identity"><span>模型{{ library.label }}：{{ form.nodeName }}</span><span>主管段：{{ form.parentName }}</span></div>
+      <div class="component-identity"><span>模型{{ library.label }}：{{ form.nodeName }}</span><span v-if="kind !== 'equipment'">主管段：{{ form.parentName }}</span></div>
       <el-form v-if="dialogVisible" ref="editForm" :model="form" :rules="rules" label-position="top" size="small">
         <el-row :gutter="22">
           <el-col v-for="field in editableFields" :key="field.prop" :span="field.wide ? 24 : 8">
@@ -123,14 +124,18 @@ export default {
   computed: {
     library() { return LIBRARIES[this.kind]; },
     fields() { return this.library.fields; },
-    editableFields() { return this.fields.filter(field => !field.readonly); },
+    editableFields() {
+      const editableProps = this.library.editableProps;
+      return editableProps
+        ? this.fields.filter(field => editableProps.indexOf(field.prop) >= 0)
+        : this.fields.filter(field => !field.readonly);
+    },
     api() { return createApi(this.library.base, this.library.label); },
     computedTableHeight() { return this.maxTableHeight; },
     queryFields() {
-      return [
-        { name: "keyword", label: "关键词", placeholder: this.library.searchPlaceholder, value: "", type: "input", display: true, order: 1, maxLength: 100, maxBytes: 100 },
-        { name: "unitNo", label: "所属机组", value: "", type: "select", display: true, order: 2, fieldMap: UNIT_OPTIONS }
-      ];
+      const keyword = { name: "keyword", label: "关键词", placeholder: this.library.searchPlaceholder, value: "", type: "input", display: true, order: 1, maxLength: 100, maxBytes: 100 };
+      if (this.kind === "equipment") return [keyword];
+      return [keyword, { name: "unitNo", label: "所属机组", value: "", type: "select", display: true, order: 2, fieldMap: UNIT_OPTIONS }];
     },
     rules() {
       const rules = {};
@@ -254,8 +259,16 @@ export default {
       if (!this.importFile || this.importing) return;
       const data = new FormData(); data.append("file", this.importFile); this.importing = true;
       try {
-        const count = this.result(await this.api.importExcel(data));
-        this.$message.success("导入成功，共更新" + count + "条" + this.library.label);
+        const result = this.result(await this.api.importExcel(data)) || {};
+        const count = Number(typeof result === "number" ? result : result.importedCount) || 0;
+        const unmatched = Array.isArray(result.unmatchedNodeNames) ? result.unmatchedNodeNames : [];
+        this.$message.success("导入完成，成功更新" + count + "条" + this.library.label);
+        if (unmatched.length) {
+          this.$alert("以下节点未匹配当前启用模型，未导入：" + unmatched.join("、"), "未匹配节点", {
+            confirmButtonText: "知道了",
+            customClass: "component-import-unmatched"
+          });
+        }
         this.importVisible = false; this.importFile = null; this.load();
       } catch (error) { this.$message.error(error.message || "导入失败"); }
       finally { this.importing = false; }

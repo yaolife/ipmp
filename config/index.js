@@ -24,6 +24,7 @@ const BIZ_PROXY_PATHS = [
     "/tm02-assessments",
     "/tm05-assessments",
     "/lof-ledger",
+    "/lof-pipelines",
     // 管道数据基础库与其他业务接口使用相同的后端代理。
     "/data-material-libraries",
     "/data-operating-condition-libraries",
@@ -32,6 +33,7 @@ const BIZ_PROXY_PATHS = [
     "/data-orifice-infos",
     "/data-equipment-infos",
     "/data-small-branch-infos",
+    "/isometric-drawing-infos",
     "/data-dictionaries",
     "/data-vibration-failures",
     "/fupportInfo",

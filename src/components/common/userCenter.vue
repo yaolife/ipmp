@@ -591,7 +591,8 @@ export default {
           imageUrl: null,
         },
         //界面缩放
-        interfaceZoom: document.body.clientWidth <= 1280 ? 0 : 100,
+        // 使用物理屏幕可用宽度选择默认模式，避免浏览器页面缩放改变默认值。
+        interfaceZoom: window.screen && window.screen.availWidth <= 1280 ? 0 : 100,
         //字体大小
         fontSize: 'normal',
         //页面宽度
@@ -720,8 +721,9 @@ export default {
   methods: {
     //解决zoom缩放后拖拽失效问题
     resetZoom() {
+      const zoom = Number(this.$root.zoom) || Number(this.settings.interfaceZoom) || 100;
       this.zoomStyle = {
-        zoom: 100 / this.settings.interfaceZoom * 100 + '%',
+        zoom: 100 / zoom * 100 + '%',
         // transform: 'scale(' + this.settings.interfaceZoom / 100 + ')',
         // transformOrigin: 'left top',
         // width: this.$el.getBoundingClientRect().width + 'px'
@@ -916,21 +918,25 @@ export default {
       body.className = className;
       // 缩放
       let zoom = this.settings.interfaceZoom;
+      if (this.throttleFunc) {
+        window.removeEventListener("resize", this.throttleFunc);
+        this.throttleFunc = null;
+      }
       if (zoom == 0) {
         this.autoResetZoom();
-        // throttleFunc记录当前的节流方法，用于在页面销毁时释放
+        // 只保留一个自适应监听，避免多次设置主题后重复执行缩放。
         this.throttleFunc = throttle(this.autoResetZoom, 500);
         window.addEventListener("resize", this.throttleFunc);
       } else {
-        this.$root.zoom = zoom;
-        body.style.zoom = zoom + "%";
+        this.setInterfaceZoom(zoom);
       }
       // 触发resize事件调整
       window.dispatchEvent(new Event('resize'));
       // IE zoom hack
       if (osUtil.getBrowserInfo().browser.indexOf("IE") === 0) {
-        body.style.width = (1 + (100 - zoom) / zoom) * 100 + "%";
-        body.style.height = (1 + (100 - zoom) / zoom) * 100 + "%";
+        const appliedZoom = Number(this.$root.zoom) || 100;
+        body.style.width = (100 / appliedZoom) * 100 + "%";
+        body.style.height = (100 / appliedZoom) * 100 + "%";
         document.documentElement.style.overflow = "hidden";
       }
       //保存设置
@@ -939,17 +945,21 @@ export default {
     //自适应宽度
     autoResetZoom() {
       if (this.settings.interfaceZoom !== 0) return;
-      //页面宽度以1440像素为准，小于该值放大页面，超过则缩小
-      let width = document.documentElement.clientWidth || document.body.clientWidth;
-      let zoom = 100 + (width - 1440) / width * 100;
-      let ele = document.getElementById("body");
-      this.$root.zoom = zoom;
-      ele.style.zoom = zoom + "%";
-
-      // 1. 获取 zoom 值并更新 CSS 变量
-      const root = document.documentElement;
-      const zoomRate = parseFloat(window.getComputedStyle(document.body).zoom || 1);
-      root.style.setProperty('--zoom-value', zoomRate);
+      // 浏览器页面缩放会改变clientWidth，使用屏幕可用宽度避免缩放反馈；同时限制合法范围。
+      const width = window.screen && window.screen.availWidth
+        ? window.screen.availWidth
+        : (document.documentElement.clientWidth || document.body.clientWidth);
+      const calculatedZoom = width > 0 ? 100 + ((width - 1440) / width) * 100 : 100;
+      const zoom = Math.max(75, Math.min(125, calculatedZoom));
+      this.setInterfaceZoom(zoom);
+    },
+    //统一同步页面缩放、表格高度使用的CSS变量和子控件的缩放基准。
+    setInterfaceZoom(zoom) {
+      const appliedZoom = Number(zoom) > 0 ? Number(zoom) : 100;
+      const body = document.getElementById("body");
+      body.style.zoom = appliedZoom + "%";
+      this.$root.zoom = appliedZoom;
+      document.documentElement.style.setProperty("--zoom-value", appliedZoom / 100);
     },
     //保存个人配置
     saveSetting(reload) {
@@ -1026,8 +1036,8 @@ export default {
     },
   },
   beforeDestroy() {
-    // throttleFunc记录当前的节流方法，用于在页面销毁时释放
     window.removeEventListener("resize", this.throttleFunc);
+    window.removeEventListener("resize", this.zoomFunc);
   }
 };
 </script>

@@ -1,0 +1,354 @@
+<template>
+  <div class="cud-commom-form-style lof-pipeline-library">
+    <div class="cud__scroll--div">
+      <el-card class="query-card">
+        <el-form :inline="true" size="small" @submit.native.prevent="search">
+          <el-form-item label="关键词">
+            <el-input v-model.trim="query.keyword" clearable maxlength="255"
+              placeholder="管线名称、材料牌号或工作介质" @keyup.enter.native="search"></el-input>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" :loading="loading" @click="search">查询</el-button>
+            <el-button :disabled="loading" @click="reset">重置</el-button>
+          </el-form-item>
+        </el-form>
+      </el-card>
+
+      <el-card>
+        <div class="table-button">
+          <span class="field-note">派生量按管线参数即时计算；未确认的物性保持空值。</span>
+          <el-button size="small" type="primary" @click="openCreate">新增管线</el-button>
+          <el-button size="small" :disabled="!selectedIds.length" @click="removeSelected">删除所选</el-button>
+        </div>
+
+        <el-table :data="records" v-loading="loading" row-key="id" border stripe
+          highlight-current-row class="cud-office-table" header-row-class-name="cud-office-table-header"
+          @selection-change="selectionChange">
+          <el-table-column type="selection" width="48" fixed="left"></el-table-column>
+          <el-table-column prop="nodeName" label="管线编号" min-width="230" fixed="left" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="outerDiameterMm" label="外径（mm）" width="115" align="right"></el-table-column>
+          <el-table-column prop="wallThicknessMm" label="壁厚（mm）" width="115" align="right"></el-table-column>
+          <el-table-column prop="nominalWallThicknessMm" label="公称壁厚（mm）" width="135" align="right"></el-table-column>
+          <el-table-column prop="wallScheduleCode" label="壁厚等级Sch" width="130" align="center">
+            <template slot-scope="scope">{{ dictionaryLabel("schedule", scope.row.wallScheduleCode) }}</template>
+          </el-table-column>
+          <el-table-column prop="materialGrade" label="材料牌号" min-width="175" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="materialCategory" label="材料类型" min-width="110" align="center"></el-table-column>
+          <el-table-column prop="fatigueLimitMpa" label="常温疲劳极限（MPa）" width="170" align="right"></el-table-column>
+          <el-table-column prop="operatingTemperatureC" label="运行温度（℃）" width="140" align="right"></el-table-column>
+          <el-table-column prop="operatingPressureMpa" label="运行压力（MPa）" width="140" align="right">
+            <template slot-scope="scope">{{ valueOrDash(scope.row.operatingPressureMpa) }} {{ scope.row.pressureBasisCode == null ? "" : "(" + dictionaryLabel("pressure", scope.row.pressureBasisCode) + ")" }}</template>
+          </el-table-column>
+          <el-table-column prop="fluidPhaseCode" label="介质类型" width="110" align="center">
+            <template slot-scope="scope">{{ dictionaryLabel("phase", scope.row.fluidPhaseCode) }}</template>
+          </el-table-column>
+          <el-table-column prop="fluidDensityKgM3" label="介质密度（kg/m³）" width="155" align="right"></el-table-column>
+          <el-table-column prop="massFlowKgS" label="质量流量（kg/s）" width="145" align="right"></el-table-column>
+          <el-table-column prop="innerDiameterMm" label="内径（mm）" width="115" align="right"></el-table-column>
+          <el-table-column prop="flowAreaMm2" label="流通面积（mm²）" width="145" align="right"></el-table-column>
+          <el-table-column prop="operatingVelocityMs" label="运行流速（m/s）" width="145" align="right"></el-table-column>
+          <el-table-column prop="fluidKineticEnergy" label="流体动能ρv²" width="145" align="right"></el-table-column>
+          <el-table-column prop="dynamicViscosityPaS" label="动力粘度（Pa·s）" width="145" align="right"></el-table-column>
+          <el-table-column label="操作" width="110" fixed="right" align="center">
+            <template slot-scope="scope">
+              <el-button type="text" size="small" @click="openEdit(scope.row)">编辑</el-button>
+              <el-button type="text" size="small" class="danger-text" @click="removeOne(scope.row)">删除</el-button>
+            </template>
+          </el-table-column>
+          <div slot="empty">暂无管线数据</div>
+        </el-table>
+
+        <div class="pagination-wrap">
+          <el-pagination :current-page="query.current" :page-size="query.size" :total="total"
+            :page-sizes="[10, 20, 50, 100]" layout="total, sizes, prev, pager, next, jumper"
+            :disabled="loading" @size-change="changeSize" @current-change="changePage"></el-pagination>
+        </div>
+      </el-card>
+    </div>
+
+    <el-dialog :title="editing ? '编辑LOF管线数据' : '新增LOF管线数据'" :visible.sync="dialogVisible"
+      width="980px" append-to-body :close-on-click-modal="false" :close-on-press-escape="!saving">
+      <el-form v-if="dialogVisible" ref="editForm" :model="form" :rules="rules" label-position="top" size="small"
+        class="pipeline-form">
+        <div class="form-section-title">管线基础信息</div>
+        <el-row :gutter="18">
+          <el-col :span="24">
+            <el-form-item label="管线编号" prop="nodeName">
+              <el-input v-model.trim="form.nodeName" maxlength="500" v-input-check="{ maxLength: 500, maxBytes: 500, kind: 'text' }" placeholder="模型中的管道名称"></el-input>
+            </el-form-item>
+          </el-col>
+          <el-col :span="8"><el-form-item label="外径Dext（mm）" prop="outerDiameterMm"><el-input v-model="form.outerDiameterMm" v-input-check="numberInput" maxlength="32" placeholder="图纸外径"></el-input></el-form-item></el-col>
+          <el-col :span="8"><el-form-item label="实际壁厚T（mm）" prop="wallThicknessMm"><el-input v-model="form.wallThicknessMm" v-input-check="numberInput" maxlength="32" placeholder="图纸壁厚"></el-input></el-form-item></el-col>
+          <el-col :span="8"><el-form-item label="公称壁厚（mm）" prop="nominalWallThicknessMm"><el-input v-model="form.nominalWallThicknessMm" v-input-check="numberInput" maxlength="32"></el-input></el-form-item></el-col>
+          <el-col :span="8"><el-form-item label="壁厚等级Sch" prop="wallScheduleCode"><el-select v-model="form.wallScheduleCode" clearable placeholder="未确认，不自动猜测"><el-option v-for="item in scheduleOptions" :key="item.value" :label="item.label" :value="item.value"></el-option></el-select></el-form-item></el-col>
+          <el-col :span="8"><el-form-item label="材料牌号" prop="materialGrade"><el-input v-model.trim="form.materialGrade" maxlength="100" v-input-check="{ maxLength: 100, maxBytes: 100, kind: 'text' }" placeholder="图纸或管线清单识别值"></el-input></el-form-item></el-col>
+          <el-col :span="8"><el-form-item label="材料库匹配" prop="materialLibraryId"><el-select v-model="form.materialLibraryId" filterable remote clearable reserve-keyword :remote-method="searchMaterials" :loading="materialLoading" placeholder="按材料牌号查找并确认"><el-option v-for="item in materialOptions" :key="item.id" :label="materialLabel(item)" :value="item.id"></el-option></el-select></el-form-item></el-col>
+          <el-col :span="8"><el-form-item label="材料类型（材料库带出）"><el-input :value="selectedMaterial.category || '—'" disabled></el-input></el-form-item></el-col>
+          <el-col :span="8"><el-form-item label="常温疲劳极限（MPa，材料库带出）"><el-input :value="valueOrDash(selectedMaterial.fatigueLimit)" disabled></el-input></el-form-item></el-col>
+        </el-row>
+
+        <div class="form-section-title">运行工况与物性</div>
+        <el-row :gutter="18">
+          <el-col :span="8"><el-form-item label="运行温度TP（℃）" prop="operatingTemperatureC"><el-input v-model="form.operatingTemperatureC" v-input-check="numberInput" maxlength="32"></el-input></el-form-item></el-col>
+          <el-col :span="8"><el-form-item label="运行压力P（MPa）" prop="operatingPressureMpa"><el-input v-model="form.operatingPressureMpa" v-input-check="numberInput" maxlength="32"></el-input></el-form-item></el-col>
+          <el-col :span="8"><el-form-item label="压力基准" prop="pressureBasisCode"><el-select v-model="form.pressureBasisCode" clearable placeholder="来源未说明时留空"><el-option v-for="item in pressureOptions" :key="item.value" :label="item.label" :value="item.value"></el-option></el-select></el-form-item></el-col>
+          <el-col :span="8"><el-form-item label="介质类型" prop="fluidPhaseCode"><el-select v-model="form.fluidPhaseCode" clearable placeholder="确认后选择"><el-option v-for="item in phaseOptions" :key="item.value" :label="item.label" :value="item.value"></el-option></el-select></el-form-item></el-col>
+          <el-col :span="8"><el-form-item label="工作介质或组分" prop="workingMedium"><el-input v-model.trim="form.workingMedium" maxlength="128" v-input-check="{ maxLength: 128, maxBytes: 128, kind: 'text' }"></el-input></el-form-item></el-col>
+          <el-col :span="8"><el-form-item label="介质密度ρ（kg/m³）" prop="fluidDensityKgM3"><el-input v-model="form.fluidDensityKgM3" v-input-check="numberInput" maxlength="32" placeholder="按已确认物性来源维护"></el-input></el-form-item></el-col>
+          <el-col :span="8"><el-form-item label="质量流量Q（kg/s）" prop="massFlowKgS"><el-input v-model="form.massFlowKgS" v-input-check="numberInput" maxlength="32" placeholder="未知留空，确认无流量填0"></el-input></el-form-item></el-col>
+          <el-col :span="8"><el-form-item label="动力粘度μ（Pa·s）" prop="dynamicViscosityPaS"><el-input v-model="form.dynamicViscosityPaS" v-input-check="numberInput" maxlength="32"></el-input></el-form-item></el-col>
+        </el-row>
+
+        <div class="form-section-title">只读计算结果</div>
+        <el-row :gutter="18">
+          <el-col :span="6"><el-form-item label="内径Dint（mm）"><el-input :value="derived.innerDiameterMm" disabled></el-input></el-form-item></el-col>
+          <el-col :span="6"><el-form-item label="流通面积A（mm²）"><el-input :value="derived.flowAreaMm2" disabled></el-input></el-form-item></el-col>
+          <el-col :span="6"><el-form-item label="运行流速v（m/s）"><el-input :value="derived.operatingVelocityMs" disabled></el-input></el-form-item></el-col>
+          <el-col :span="6"><el-form-item label="流体动能ρv²"><el-input :value="derived.fluidKineticEnergy" disabled></el-input></el-form-item></el-col>
+          <el-col :span="24"><el-form-item label="来源与待核说明" prop="sourceRemark"><el-input v-model="form.sourceRemark" type="textarea" :rows="2" maxlength="2000" show-word-limit v-input-check="{ maxLength: 2000, maxBytes: 2000, kind: 'multiline' }"></el-input></el-form-item></el-col>
+        </el-row>
+        <p class="rule-note">几何参数须满足 Dext &gt; 0、0 ≤ T &lt; Dext/2。Sch尺寸标准和介质物性资料未确定时留空，不自动推断。</p>
+      </el-form>
+      <div slot="footer">
+        <el-button size="small" :disabled="saving" @click="dialogVisible = false">取消</el-button>
+        <el-button size="small" type="primary" :loading="saving" @click="save">保存</el-button>
+      </div>
+    </el-dialog>
+  </div>
+</template>
+
+<script>
+import api from "./api/pipelineLibrary";
+import { inputTextBytes } from "@/utils/inputValidation";
+
+const EMPTY_FORM = {
+  id: "", nodeName: "", outerDiameterMm: "", wallThicknessMm: "", nominalWallThicknessMm: "",
+  wallScheduleCode: null, materialGrade: "", materialLibraryId: "", operatingTemperatureC: "",
+  operatingPressureMpa: "", pressureBasisCode: null, fluidPhaseCode: null, workingMedium: "",
+  fluidDensityKgM3: "", massFlowKgS: "", dynamicViscosityPaS: "", sourceRemark: ""
+};
+const FORM_FIELDS = Object.keys(EMPTY_FORM);
+
+const NUMBER_FIELDS = [
+  ["outerDiameterMm", "外径", false], ["wallThicknessMm", "壁厚", false],
+  ["nominalWallThicknessMm", "公称壁厚", false], ["operatingTemperatureC", "运行温度", true],
+  ["operatingPressureMpa", "运行压力", false], ["fluidDensityKgM3", "介质密度", false],
+  ["massFlowKgS", "质量流量", false], ["dynamicViscosityPaS", "动力粘度", false]
+];
+
+export default {
+  name: "LofPipelineLibrary",
+  data() {
+    const textRequired = (label, maxLength) => ({ validator: (rule, value, done) => {
+      if (!String(value || "").trim()) return done(new Error(label + "不能为空"));
+      if (inputTextBytes(value) > maxLength) return done(new Error(label + "长度超出限制"));
+      done();
+    }, trigger: "blur" });
+    const numberRule = (label, allowNegative) => ({ validator: (rule, value, done) => {
+      if (value === "" || value === null || value === undefined) return done();
+      const text = String(value).trim();
+      if (!/^[+-]?\d+(?:\.\d+)?$/.test(text)) return done(new Error(label + "必须是有效数字"));
+      const parts = text.replace(/^[+-]/, "").split(".");
+      if (parts[0].length > 16 || (parts[1] || "").length > (rule.field === "dynamicViscosityPaS" ? 12 : 8)) {
+        return done(new Error(label + "数字精度超出限制"));
+      }
+      if (!allowNegative && Number(text) < 0) return done(new Error(label + "不能小于0"));
+      if (rule.field === "outerDiameterMm" && Number(text) <= 0) return done(new Error("外径必须大于0"));
+      done();
+    }, trigger: "blur" });
+    const rules = { nodeName: [textRequired("管线编号", 500)] };
+    NUMBER_FIELDS.forEach(field => { rules[field[0]] = [numberRule(field[1], field[2])]; });
+    rules.materialGrade = [{ validator: (rule, value, done) => {
+      if (value && inputTextBytes(value, true) > 100) return done(new Error("材料牌号长度超出限制"));
+      done();
+    }, trigger: "blur" }];
+    return {
+      query: { keyword: "", current: 1, size: 20 }, records: [], total: 0, loading: false,
+      selectedIds: [], requestId: 0, dialogVisible: false, editing: false, saving: false,
+      form: Object.assign({}, EMPTY_FORM), editingRow: {}, rules,
+      scheduleOptions: [], pressureOptions: [], phaseOptions: [], materialOptions: [], materialLoading: false
+    };
+  },
+  computed: {
+    numberInput() { return { maxLength: 32, kind: "number" }; },
+    selectedMaterial() {
+      return this.materialOptions.find(item => item.id === this.form.materialLibraryId) || {};
+    },
+    derived() {
+      const diameter = Number(this.form.outerDiameterMm);
+      const thickness = Number(this.form.wallThicknessMm);
+      const density = Number(this.form.fluidDensityKgM3);
+      const flow = Number(this.form.massFlowKgS);
+      if (!this.hasValue(this.form.outerDiameterMm) || !this.hasValue(this.form.wallThicknessMm)
+          || diameter <= 0 || thickness < 0 || thickness * 2 >= diameter) {
+        return { innerDiameterMm: "—", flowAreaMm2: "—", operatingVelocityMs: "—", fluidKineticEnergy: "—" };
+      }
+      const innerDiameter = diameter - 2 * thickness;
+      const area = Math.PI * innerDiameter * innerDiameter / 4;
+      if (!this.hasValue(this.form.fluidDensityKgM3) || density <= 0 || !this.hasValue(this.form.massFlowKgS)) {
+        return { innerDiameterMm: this.fixed(innerDiameter), flowAreaMm2: this.fixed(area), operatingVelocityMs: "—", fluidKineticEnergy: "—" };
+      }
+      const velocity = flow / (density * area / 1000000);
+      return {
+        innerDiameterMm: this.fixed(innerDiameter), flowAreaMm2: this.fixed(area),
+        operatingVelocityMs: this.fixed(velocity), fluidKineticEnergy: this.fixed(density * velocity * velocity)
+      };
+    }
+  },
+  created() {
+    this.load();
+    this.loadDictionaries();
+  },
+  methods: {
+    hasValue(value) { return value !== "" && value !== null && value !== undefined; },
+    fixed(value) { return Number.isFinite(value) ? Number(value).toFixed(6).replace(/0+$/, "").replace(/\.$/, "") : "—"; },
+    valueOrDash(value) { return this.hasValue(value) ? value : "—"; },
+    result(response) {
+      const body = response && response.data;
+      if (!body || String(body.code) !== "0") throw new Error(body && (body.msg || body.message) || "操作失败");
+      return body.data;
+    },
+    async load() {
+      const id = ++this.requestId;
+      this.loading = true;
+      try {
+        const page = this.result(await api.page(this.query));
+        if (id !== this.requestId) return;
+        this.records = page && page.records || [];
+        this.total = Number(page && page.total) || 0;
+      } catch (error) {
+        if (id === this.requestId) this.$message.error(error.message || "LOF管线数据加载失败");
+      } finally {
+        if (id === this.requestId) this.loading = false;
+      }
+    },
+    async loadDictionaries() {
+      const requests = [
+        ["schedule", "LOF_PIPE_SCHEDULE"], ["pressure", "LOF_PRESSURE_BASIS"], ["phase", "LOF_FLUID_PHASE"]
+      ];
+      await Promise.all(requests.map(async pair => {
+        try {
+          const items = this.result(await api.dictionary(pair[1]));
+          this[pair[0] + "Options"] = this.flattenDictionary(items || []);
+        } catch (error) {
+          this[pair[0] + "Options"] = [];
+        }
+      }));
+    },
+    flattenDictionary(items) {
+      const result = [];
+      const visit = values => (values || []).forEach(item => {
+        if (item.itemValue !== null && item.itemValue !== undefined && /^\d+$/.test(String(item.itemValue))) {
+          result.push({ value: Number(item.itemValue), label: item.itemText || item.itemValue });
+        }
+        visit(item.children);
+      });
+      visit(items);
+      return result;
+    },
+    dictionaryLabel(type, value) {
+      if (value === null || value === undefined || value === "") return "—";
+      const options = this[type + "Options"] || [];
+      const option = options.find(item => Number(item.value) === Number(value));
+      return option ? option.label : "编码" + value;
+    },
+    search() { this.query.current = 1; this.load(); },
+    reset() { this.query = { keyword: "", current: 1, size: this.query.size }; this.load(); },
+    changeSize(size) { this.query.size = size; this.query.current = 1; this.load(); },
+    changePage(page) { this.query.current = page; this.load(); },
+    selectionChange(rows) { this.selectedIds = rows.map(row => row.id); },
+    openCreate() {
+      this.editing = false;
+      this.editingRow = {};
+      this.form = Object.assign({}, EMPTY_FORM);
+      this.materialOptions = [];
+      this.dialogVisible = true;
+    },
+    openEdit(row) {
+      this.editing = true;
+      this.editingRow = row;
+      const form = Object.assign({}, EMPTY_FORM);
+      FORM_FIELDS.forEach(field => { form[field] = row[field] === undefined ? EMPTY_FORM[field] : row[field]; });
+      this.form = form;
+      this.materialOptions = row.materialLibraryId ? [{
+        id: row.materialLibraryId, materialGrade: row.materialGrade,
+        category: row.materialCategory, fatigueLimit: row.fatigueLimitMpa
+      }] : [];
+      this.dialogVisible = true;
+    },
+    async searchMaterials(keyword) {
+      const term = String(keyword || this.form.materialGrade || "").trim();
+      if (!term) { this.materialOptions = []; return; }
+      this.materialLoading = true;
+      try {
+        const page = this.result(await api.materials({ current: 1, size: 50, materialGrade: term }));
+        const matches = page && page.records || [];
+        const selected = this.form.materialLibraryId ? this.materialOptions.filter(item => item.id === this.form.materialLibraryId) : [];
+        this.materialOptions = selected.concat(matches.filter(item => !selected.some(option => option.id === item.id)));
+      } catch (error) {
+        this.$message.error(error.message || "材料库查询失败");
+      } finally {
+        this.materialLoading = false;
+      }
+    },
+    materialLabel(item) {
+      return [item.materialGrade, item.subcategory, item.category].filter(Boolean).join(" / ");
+    },
+    async save() {
+      this.$refs.editForm.validate(async valid => {
+        if (!valid) return;
+        const diameter = this.form.outerDiameterMm === "" ? null : Number(this.form.outerDiameterMm);
+        const thickness = this.form.wallThicknessMm === "" ? null : Number(this.form.wallThicknessMm);
+        if (diameter !== null && thickness !== null && thickness * 2 >= diameter) {
+          this.$message.error("壁厚必须小于外径的一半");
+          return;
+        }
+        this.saving = true;
+        try {
+          const payload = Object.assign({}, this.form);
+          NUMBER_FIELDS.forEach(field => { payload[field[0]] = this.hasValue(payload[field[0]]) ? Number(payload[field[0]]) : null; });
+          payload.wallScheduleCode = this.hasValue(payload.wallScheduleCode) ? Number(payload.wallScheduleCode) : null;
+          payload.pressureBasisCode = this.hasValue(payload.pressureBasisCode) ? Number(payload.pressureBasisCode) : null;
+          payload.fluidPhaseCode = this.hasValue(payload.fluidPhaseCode) ? Number(payload.fluidPhaseCode) : null;
+          this.result(this.editing ? await api.update(payload) : await api.create(payload));
+          this.$message.success("保存成功");
+          this.dialogVisible = false;
+          await this.load();
+        } catch (error) {
+          this.$message.error(error.message || "管线数据保存失败");
+        } finally {
+          this.saving = false;
+        }
+      });
+    },
+    removeOne(row) { this.removeIds([row.id]); },
+    removeSelected() { this.removeIds(this.selectedIds.slice()); },
+    async removeIds(ids) {
+      if (!ids.length) return;
+      try {
+        await this.$confirm("删除所选管线数据？仍被LOF管段关系引用的数据不能删除。", "确认删除", { type: "warning" });
+        this.result(await api.remove(ids));
+        this.$message.success("删除成功");
+        this.selectedIds = [];
+        if (this.records.length === ids.length && this.query.current > 1) this.query.current -= 1;
+        await this.load();
+      } catch (error) {
+        if (error !== "cancel") this.$message.error(error.message || "管线数据删除失败");
+      }
+    }
+  }
+};
+</script>
+
+<style scoped>
+.lof-pipeline-library .query-card { margin-bottom: 10px; }
+.lof-pipeline-library .query-card .el-form-item { margin-bottom: 0; }
+.table-button { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding-bottom: 10px; }
+.field-note { margin-right: auto; color: #78818d; font-size: 12px; }
+.pagination-wrap { display: flex; justify-content: flex-end; padding-top: 14px; }
+.pipeline-form { max-height: 68vh; overflow-y: auto; padding: 0 12px; }
+.form-section-title { padding: 8px 0; margin-bottom: 12px; border-bottom: 1px solid #e5e9ef; color: #26384a; font-weight: 600; }
+.pipeline-form .el-select, .pipeline-form .el-input { width: 100%; }
+.rule-note { margin: 0; color: #7b8490; font-size: 12px; line-height: 1.7; }
+.danger-text { color: #e45656; }
+</style>

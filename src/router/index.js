@@ -21,6 +21,7 @@ import pipelineDataLibrary from "@/modules/dataLibrary/pipelineDataLibrary.vue";
 import vibrationFailureRecords from "@/modules/dataLibrary/vibrationFailureRecords.vue";
 import weldInfoLibrary from "@/modules/dataLibrary/weldInfoLibrary.vue";
 import componentInfoLibrary from "@/modules/dataLibrary/componentInfoLibrary.vue";
+import isometricDrawingInfoLibrary from "@/modules/dataLibrary/isometricDrawingInfoLibrary.vue";
 // 系统管理
 import logManage from "@/modules/logManage/logManage.vue";
 import apiManage from "@/modules/system/apiManage/apiManage.vue";
@@ -31,6 +32,7 @@ import lofLedger from "@/modules/lof/ledger.vue";
 import qualitativeAssessment from "@/modules/lof/qualitativeAssessment.vue";
 import quantitativeAssessment from "@/modules/lof/quantitativeAssessment.vue";
 import vibrationCheck from "@/modules/lof/vibrationCheck.vue";
+import lofPipelineLibrary from "@/modules/lof/pipelineLibrary.vue";
 import pipeStressAnalysis from "@/modules/pipeStressAnalysis/pipeStressAnalysis.vue";
 
 // 用户中心
@@ -118,6 +120,12 @@ const _router = new Router({
           name: "历史振动失效记录",
           component: vibrationFailureRecords,
           meta: { menuCode: "dataVibrationFailureRecords" }
+        },
+        {
+          path: "/lof/pipelines",
+          name: "管道数据",
+          component: lofPipelineLibrary,
+          meta: { menuCode: "lofPipelineLibrary" }
         },
         {
           path: "/pipeDatabase",
@@ -235,6 +243,12 @@ const _router = new Router({
           component: componentInfoLibrary,
           props: { kind: "smallBranch" },
           meta: { menuCode: "dataSmallBranchInfoLibrary" }
+        },
+        {
+          path: "/data/isometricDrawingInfoLibrary",
+          name: "等轴图图号库",
+          component: isometricDrawingInfoLibrary,
+          meta: { menuCode: "isometricDrawingInfoLibrary" }
         },
         {
           path: "/data/operatingConditionLibrary",
