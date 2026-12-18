@@ -435,8 +435,8 @@ class PeerStream extends HTMLVideoElement {
         ) {
           break
         }
-        this.dispatchEvent(new CustomEvent('message', { detail }))
         console.info(detail)
+        this.dispatchEvent(new CustomEvent('message', { detail }))
         break
       }
       case RECEIVE.Command: {

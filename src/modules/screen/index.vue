@@ -86,6 +86,8 @@ export default {
       videoMonitorVisible: false,
       videoMonitorUrl: "",
       pipelineShowCaseSent: false,
+      pipelineShowCaseTimer: null,
+      engineLoaded: false,
       onlineUser: 1,
       onlineTimer: null,
       onlineCountVisible: false,
@@ -113,6 +115,8 @@ export default {
   watch: {
     routePipelineId() {
       this.pipelineShowCaseSent = false;
+      this.clearPipelineShowCaseTimer();
+      if (this.engineLoaded) this.schedulePipelineShowCase();
     },
     pixelStreamRef(el) {
       if (!el) return;
@@ -156,6 +160,7 @@ export default {
       clearInterval(this.onlineTimer);
       this.onlineTimer = null;
     }
+    this.clearPipelineShowCaseTimer();
     this.$pixelStream.setSceneLoaded(false);
     this.unbindUeEvents();
     this.unbindPeerStreamRef();
@@ -380,12 +385,30 @@ export default {
       ps.off(ps.EVENTS.USER_INFO, this.onUeUserInfo);
       ps.off("loaded", this.onEngineLoaded);
     },
-    /** 引擎就绪后，按 URL 中的 PipelineId 立即触发 ShowCase。 */
+    /** 引擎 loaded 到达后，再按 URL 中的 PipelineId 发送 ShowCase。 */
     onEngineLoaded() {
+      this.engineLoaded = true;
+      this.schedulePipelineShowCase();
+    },
+    clearPipelineShowCaseTimer() {
+      if (!this.pipelineShowCaseTimer) return;
+      clearTimeout(this.pipelineShowCaseTimer);
+      this.pipelineShowCaseTimer = null;
+    },
+    /**
+     * 不能在 loaded 的消息回调里同步发送。
+     * 回调还没返回时引擎尚未就绪，ShowCase 会被丢掉，场景仍停在 PipelineNetwork。
+     */
+    schedulePipelineShowCase() {
       const pipelineId = this.routePipelineId;
-      if (!pipelineId || this.pipelineShowCaseSent) return;
+      if (!this.engineLoaded || !pipelineId || this.pipelineShowCaseSent) return;
       this.pipelineShowCaseSent = true;
-      this.$pixelStream.sendShowCase(pipelineId);
+      this.clearPipelineShowCaseTimer();
+      const self = this;
+      this.pipelineShowCaseTimer = setTimeout(function() {
+        self.pipelineShowCaseTimer = null;
+        self.$pixelStream.sendShowCase(pipelineId);
+      }, 300);
     },
     onUeUserInfo() {
       const name =
