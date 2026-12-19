@@ -403,6 +403,13 @@ export default {
           (item.responsiblePerson || "").toLowerCase().indexOf(person) !== -1
         );
       }
+      list.sort((left, right) =>
+        String(right.nodeName || "").localeCompare(
+          String(left.nodeName || ""),
+          "zh-CN",
+          { numeric: true, sensitivity: "base" }
+        )
+      );
       this.total = list.length;
       const maxPage = Math.max(1, Math.ceil(this.total / this.size) || 1);
       if (this.current > maxPage) {

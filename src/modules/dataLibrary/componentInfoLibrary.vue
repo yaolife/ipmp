@@ -91,7 +91,7 @@
     </el-dialog>
     <el-dialog :title="'导入' + library.label + '信息'" :visible.sync="importVisible" width="540px" :close-on-click-modal="false" append-to-body>
       <p class="component-import-name">{{ importFile && importFile.name }}</p>
-      <p>按“模型{{ library.label }}名称”匹配当前启用模型。只更新已有{{ library.label }}，不新建模型节点。</p>
+      <p>按“{{ library.importKeyLabel || ('模型' + library.label + '名称') }}”匹配当前启用模型。只更新已有{{ library.label }}，不新建模型节点。</p>
       <p>{{ library.importHelp }}</p>
       <p>枚举按模板表头填写整数编码（例如：0否、1是）。压力与温度请按表头单位填写。</p>
       <div slot="footer">

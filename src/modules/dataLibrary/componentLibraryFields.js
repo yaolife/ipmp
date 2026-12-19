@@ -5,7 +5,21 @@ export default {
     "label": "阀门",
     "base": "/data-valve-infos",
     "searchPlaceholder": "主管段 / 阀门名称 / 编码 / 声源名称",
-    "editableProps": ["valveType", "fastValveRiskLevel", "valveDownstreamOfPump", "downstreamPressurePa"],
+    "importKeyLabel": "阀门编号",
+    "editableProps": [
+      "valveType",
+      "fastValveRiskLevel",
+      "valveDownstreamOfPump",
+      "pipeRatedPressurePa",
+      "noiseReductionValve",
+      "downstreamPressurePa",
+      "valveClosingTimeS",
+      "soundSpeed",
+      "isChokedFlow",
+      "zeroFlowPumpHeadPa",
+      "staticPressureDropPa",
+      "soundSilencerDb"
+    ],
     "fields": [
       {
         "prop": "valveCode",
@@ -159,6 +173,13 @@ export default {
       {
         "prop": "downstreamPressurePa",
         "label": "下游压力(Pa.a)",
+        "numeric": true,
+        "integerDigits": 16,
+        "fractionDigits": 8
+      },
+      {
+        "prop": "valveClosingTimeS",
+        "label": "阀门关闭时间(s)",
         "numeric": true,
         "integerDigits": 16,
         "fractionDigits": 8
@@ -349,8 +370,18 @@ export default {
     "label": "设备",
     "base": "/data-equipment-infos",
     "searchPlaceholder": "设备编号 / 设备类型 / 报告编号",
-    "editableProps": ["deviceType", "compressorSurgeLevel", "surgeStallInfo", "lowFlowOperation", "thermowellMaterialType"],
-    "importHelp": "请使用本页模板。设备手工维护字段留空会清空该项；热套管类型、尺寸、Etw、材料密度和动力粘度等自动带出字段为只读。",
+    "importKeyLabel": "设备编号",
+    "editableProps": [
+      "deviceType",
+      "compressorSurgeLevel",
+      "surgeStallInfo",
+      "lowFlowOperation",
+      "positiveDisplacementPowerKw",
+      "positiveDisplacementDischargePressureBar",
+      "hasPulsationAnalysisReport",
+      "thermowellMaterialType"
+    ],
+    "importHelp": "设备编号用于匹配当前启用模型。仅更新模板列出的设备字段，未列字段不会被修改。",
     "fields": [
       { "prop": "deviceType", "label": "设备类型", "maxLength": 128, "maxBytes": 128 },
       { "prop": "compressorSurgeLevel", "label": "离心压缩机旋转失速风险", "options": [

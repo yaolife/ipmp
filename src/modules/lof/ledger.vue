@@ -3,31 +3,9 @@
     <div class="cud__scroll--div">
       <div class="lof-page lof-ledger">
         <div class="ledger-layout">
-          <div class="card ledger-tree-card">
-            <div class="card-header">
-              <div class="card-title">系统筛选树</div>
-              <el-button size="mini" @click="resetTreeFilter">重置</el-button>
-            </div>
-            <div class="card-body ledger-tree-body" v-loading="treeLoading">
-              <el-tree
-                ref="directoryTree"
-                :key="treeRenderKey"
-                :data="directoryTree"
-                lazy
-                :load="loadTreeNode"
-                node-key="id"
-                :props="treeProps"
-                :expand-on-click-node="false"
-                :default-expand-all="false"
-                highlight-current
-                @node-click="onTreeNodeClick"
-              ></el-tree>
-            </div>
-          </div>
-
           <div class="card ledger-table-card">
             <div class="card-header ledger-toolbar">
-              <div class="card-title">管段台账</div>
+              <div class="card-title">跨距台账</div>
               <div class="ledger-actions">
                 <el-button
                   size="small"
@@ -52,7 +30,7 @@
                   v-model.trim="query.keyword"
                   size="small"
                   clearable
-                  placeholder="KKS / 管线 / 介质"
+                  placeholder="跨距编号 / 参考管线 / 起止接口 / 介质"
                   @keyup.enter.native="search"
                   @clear="search"
                   class="ledger-query-control"
@@ -99,14 +77,17 @@
                 @sort-change="onSortChange"
               >
                 <el-table-column type="selection" width="45" align="center"></el-table-column>
-                <el-table-column label="KKS" min-width="150" align="center" header-align="center">
-                  <template slot-scope="scope">{{ kksText(scope.row) }}</template>
-                </el-table-column>
-                <el-table-column prop="nodeName" label="管段名称" min-width="170" align="center" header-align="center" show-overflow-tooltip></el-table-column>
-                <el-table-column label="起止支撑" min-width="170" align="center" header-align="center">
+                <el-table-column prop="segmentNo" label="跨距编号" min-width="110" align="center" header-align="center"></el-table-column>
+                <el-table-column prop="unitNo" label="机组" width="70" align="center" header-align="center"></el-table-column>
+                <el-table-column prop="systemCode" label="系统" width="85" align="center" header-align="center"></el-table-column>
+                <el-table-column prop="referencePipeName" label="参考管线" min-width="240" align="center" header-align="center" show-overflow-tooltip></el-table-column>
+                <el-table-column label="起止支撑/接口" min-width="210" align="center" header-align="center">
                   <template slot-scope="scope">{{ supportRange(scope.row) }}</template>
                 </el-table-column>
-                <el-table-column prop="spanReference" label="跨距(m)" width="92" align="center" header-align="center"></el-table-column>
+                <el-table-column prop="spanLengthM" label="有效支撑跨距(m)" width="125" align="center" header-align="center"></el-table-column>
+                <el-table-column label="典型频率(Hz)" width="115" align="center" header-align="center">
+                  <template slot-scope="scope">{{ frequencyText(scope.row) }}</template>
+                </el-table-column>
                 <el-table-column prop="outerDiameter" label="外径(mm)" width="98" align="center" header-align="center"></el-table-column>
                 <el-table-column prop="wallThickness" label="壁厚(mm)" width="98" align="center" header-align="center"></el-table-column>
                 <el-table-column prop="workingMedium" label="介质" min-width="110" align="center" header-align="center"></el-table-column>
@@ -148,7 +129,7 @@
                 <el-table-column label="操作" width="430" fixed="right" align="center" header-align="center">
                   <template slot-scope="scope">
                     <el-button type="text" size="mini" @click="openDetail(scope.row)">查看</el-button>
-                    <el-button type="text" size="mini" @click="openEdit(scope.row)">编辑参数</el-button>
+                    <el-button v-if="scope.row.directoryNodeId" type="text" size="mini" @click="openEdit(scope.row)">编辑参数</el-button>
                     <el-button type="text" size="mini" @click="openHistory(scope.row)">分析历史</el-button>
                     <el-button type="text" size="mini" @click="goAssessment('qualitativeAssessment', scope.row)">定性评估</el-button>
                     <el-button type="text" size="mini" @click="goAssessment('quantitativeAssessment', scope.row)">定量评估</el-button>
@@ -324,11 +305,6 @@ export default {
       pageLoading: false,
       batchAnalyzing: false,
       exporting: false,
-      directoryTree: [],
-      treeLoading: false,
-      treeRenderKey: 0,
-      treeProps: { children: "children", label: "nodeName", isLeaf: "leaf" },
-      selectedNode: null,
       selectedRows: [],
       records: [],
       total: 0,
@@ -368,12 +344,15 @@ export default {
     detailItems() {
       const row = this.detail || {};
       return [
-        { label: "KKS", value: this.kksText(row) },
-        { label: "管道名称", value: row.pipelineName || "-" },
+        { label: "跨距编号", value: row.segmentNo || this.kksText(row) },
+        { label: "机组", value: row.unitNo == null ? "-" : row.unitNo },
+        { label: "系统", value: row.systemCode || "-" },
+        { label: "参考管线", value: row.referencePipeName || row.pipelineName || "-" },
         { label: "起止支撑", value: this.supportRange(row) },
         { label: "工作介质", value: row.workingMedium || "-" },
         { label: "介质类型", value: this.mediumTypeText(row.mediumType) },
-        { label: "跨距", value: this.unitText(row.spanReference, "m") },
+        { label: "有效支撑跨距", value: this.unitText(row.spanLengthM || row.spanReference, "m") },
+        { label: "典型固有频率", value: this.frequencyText(row) },
         { label: "外径", value: this.unitText(row.outerDiameter, "mm") },
         { label: "壁厚", value: this.unitText(row.wallThickness, "mm") },
         { label: "运行压力", value: this.unitText(row.operatingPressure, "MPa") },
@@ -400,38 +379,6 @@ export default {
   methods: {
     isSuccessCode: isSuccessCode,
     unwrapList: unwrapList,
-    loadTree() {
-      // 重新挂载懒加载树，只查询最新启用模型的根节点，展开时才查直接子节点。
-      this.directoryTree = [];
-      this.treeRenderKey += 1;
-    },
-    loadTreeNode(node, resolve) {
-      const generation = this.treeRenderKey;
-      const root = node.level === 0;
-      if (root) this.treeLoading = true;
-      const request = root
-        ? api.getLatestEnabledModelTreeRoots()
-        : api.getLatestEnabledModelTreeChildren(node.data.id);
-      return request.then(res => {
-        if (this._ledgerDestroyed || generation !== this.treeRenderKey) return;
-        if (!this.isSuccessCode(res && res.code)) {
-          // 不将临时请求失败标记为叶子节点，用户可以再次展开重试。
-          node.loading = false;
-          this.$message.error((res && res.msg) || "系统筛选树加载失败");
-          return;
-        }
-        resolve(Array.isArray(res.data) ? res.data : []);
-        if (this.selectedNode && this.$refs.directoryTree) {
-          this.$refs.directoryTree.setCurrentKey(this.selectedNode.id);
-        }
-      }).catch(error => {
-        if (this._ledgerDestroyed || generation !== this.treeRenderKey) return;
-        node.loading = false;
-        this.$message.error(this.errorMessage(error, "系统筛选树加载失败"));
-      }).finally(() => {
-        if (!this._ledgerDestroyed && generation === this.treeRenderKey && root) this.treeLoading = false;
-      });
-    },
     loadPage() {
       const requestId = (this._pageRequestId || 0) + 1;
       this._pageRequestId = requestId;
@@ -478,13 +425,6 @@ export default {
     onSelectionChange(rows) {
       this.selectedRows = rows || [];
     },
-    onTreeNodeClick(node) {
-      this.selectedNode = node;
-      // 后端按节点查询完整后代范围，不能根据当前已展开的子节点推断范围。
-      this.query.directoryNodeId = node.id;
-      this.query.segmentIds = null;
-      this.search();
-    },
     resetSearch() {
       this.query.keyword = "";
       this.query.riskLevel = null;
@@ -494,22 +434,19 @@ export default {
       this._resettingSort = true;
       if (this.$refs.ledgerTable) this.$refs.ledgerTable.clearSort();
       this._resettingSort = false;
-      this.resetTreeFilter();
-    },
-    resetTreeFilter() {
-      this.selectedNode = null;
       this.query.directoryNodeId = null;
       this.query.segmentIds = null;
-      if (this.$refs.directoryTree) {
-        this.$refs.directoryTree.setCurrentKey(null);
-      }
       this.search();
     },
     openDetail(row) {
       this.detailVisible = true;
       this.detailLoading = true;
       this.detail = Object.assign({}, row);
-      draftsApi.getResourceDirectoryDetail(row.id).then(res => {
+      if (!row.directoryNodeId) {
+        this.detailLoading = false;
+        return;
+      }
+      draftsApi.getResourceDirectoryDetail(row.directoryNodeId).then(res => {
         this.detailLoading = false;
         if (this.isSuccessCode(res && res.code) && res.data) {
           this.detail = Object.assign({}, row, res.data);
@@ -522,7 +459,12 @@ export default {
     openEdit(row) {
       this.editVisible = true;
       this.editForm = emptyEditForm();
-      draftsApi.getResourceDirectoryDetail(row.id).then(res => {
+      if (!row.directoryNodeId) {
+        this.$message.warning("当前跨距没有对应的资源目录节点，无法编辑详情参数");
+        this.editVisible = false;
+        return;
+      }
+      draftsApi.getResourceDirectoryDetail(row.directoryNodeId).then(res => {
         if (!this.isSuccessCode(res && res.code) || !res.data) {
           this.$message.error((res && res.msg) || "管段详情加载失败");
           return;
@@ -546,7 +488,6 @@ export default {
         }
         this.editVisible = false;
         this.$message.success((res && res.msg) || "管段参数保存成功");
-        this.loadTree();
         this.loadPage();
       }).catch(error => {
         this.saving = false;
@@ -593,7 +534,6 @@ export default {
       });
     },
     syncLedger() {
-      this.loadTree();
       this.loadPage();
       this.$message.success("台账数据已重新同步");
     },
@@ -673,16 +613,24 @@ export default {
     goAssessment(moduleName, row) {
       this.$router.push({
         path: "/lof/" + moduleName,
-        query: { segmentId: row.id }
+        query: { segmentId: row.directoryNodeId || row.id }
       });
     },
     kksText(row) {
-      return row.nodeName || row.pipelineNo || "-";
+      return row.segmentNo || row.nodeName || row.pipelineNo || "-";
     },
     supportRange(row) {
-      const start = row.startPoint || "-";
-      const end = row.endPoint || "-";
+      const start = row.startPointName || row.startPoint || "-";
+      const end = row.endPointName || row.endPoint || "-";
       return start + " → " + end;
+    },
+    frequencyText(row) {
+      const min = row.typicalFrequencyMinHz;
+      const max = row.typicalFrequencyMaxHz;
+      if (min == null && max == null) return "-";
+      if (min == null) return this.numberText(max, 2);
+      if (max == null || Number(min) === Number(max)) return this.numberText(min, 2);
+      return this.numberText(min, 2) + " ~ " + this.numberText(max, 2);
     },
     mediumTypeText(value) {
       const labels = ["单相蒸汽", "单相水", "气液两相", "多相流"];
@@ -728,19 +676,7 @@ export default {
 .ledger-layout {
   display: flex;
   height: 100%;
-  gap: 10px;
-}
-
-.ledger-tree-card {
-  display: flex;
-  width: 280px;
-  flex: 0 0 280px;
-  flex-direction: column;
-}
-
-.ledger-tree-body {
-  flex: 1;
-  overflow: auto;
+  width: 100%;
 }
 
 .ledger-table-card {

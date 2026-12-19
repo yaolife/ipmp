@@ -79,6 +79,7 @@ export const lang = {
     data_material_library: "材料信息库",
     data_operating_condition_library: "运行工况库",
     lof_pipeline_library: "管道数据",
+    lof_operating_condition_library: "LOF工况信息",
     pipe_stress_analysis: "管网应力分析",
     stress_keyword: "名称/编号/描述",
     analysis_name: "分析名称",

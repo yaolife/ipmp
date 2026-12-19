@@ -44,6 +44,7 @@ var BIZ_API_PATHS = [
   "/tm05-assessments",
   "/lof-ledger",
   "/lof-pipelines",
+  "/lof-operating-conditions",
   "/data-material-libraries",
   "/data-operating-condition-libraries",
   "/data-weld-infos",

@@ -77,6 +77,11 @@
             "resource": "lofPipelineLibrary"
           },
           {
+            "name": "lang.lof_operating_condition_library",
+            "url": "/data/lofOperatingConditions",
+            "resource": "lofOperatingConditionLibrary"
+          },
+          {
             "name": "lang.data_vibration_failure_records",
             "url": "/data/vibrationFailureRecords",
             "resource": "dataVibrationFailureRecords"

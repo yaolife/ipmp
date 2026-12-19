@@ -70,6 +70,7 @@ export const lang = {
   data_material_library: 'Material Information Library',
   data_operating_condition_library: 'Operating Condition Library',
   lof_pipeline_library: 'Pipeline Data',
+  lof_operating_condition_library: 'LOF Operating Conditions',
   pipe_stress_analysis: 'Pipeline Stress Analysis',
   stress_keyword: 'Name/No./Description',
   analysis_name: 'Analysis Name',
