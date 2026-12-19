@@ -306,6 +306,30 @@ function isHiddenMenu(item) {
   return false;
 }
 
+// 后台管理侧边栏不展示「数字孪生可视化」入口；页面本身仍可通过 /YJ3DVP 直接访问，业务逻辑保留
+function isDigitalTwinMenu(menu) {
+  if (!menu) return false;
+  const code = String(menu.resource || menu.menuCode || "").toLowerCase();
+  if (code === "digitaltwin") return true;
+  const url = String(menu.url || "");
+  if (/^\/YJ3DVP(\/|$)/i.test(url) || /^\/screen(\/|$)/i.test(url)) return true;
+  const name = String(menu.name || menu.menuName || "");
+  return /数字孪生|融合定位可视化平台/.test(name);
+}
+
+function filterSystemHiddenMenus(list) {
+  return (list || [])
+    .filter(item => !isDigitalTwinMenu(item))
+    .map(item => {
+      if (!item || !Array.isArray(item.children) || !item.children.length) {
+        return item;
+      }
+      return Object.assign({}, item, {
+        children: filterSystemHiddenMenus(item.children)
+      });
+    });
+}
+
 function isButtonMenu(item) {
   const type = String(
     item.menuType != null
@@ -852,14 +876,16 @@ export default {
     },
 
     applyPermissionMenus(menus) {
-      const list = menus || [];
+      const list = filterSystemHiddenMenus(menus || []);
       this.menus = Object.freeze(list);
       store.commit("setNavTree", list);
       return list;
     },
 
     async getMenuManagerGetFormMenuTree() {
-      const menus = JSON.parse(JSON.stringify(menuData));
+      const menus = filterSystemHiddenMenus(
+        JSON.parse(JSON.stringify(menuData))
+      );
 
       this.menus = Object.freeze(menus);
 

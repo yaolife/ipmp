@@ -81,6 +81,8 @@ export default {
       loaded: false,
       progress: 0,
       pixelStreamRef: null,
+      dcHandled: false,
+      dcPollTimer: null,
       loadingHint: "",
       adminEntryIcon: adminEntryIcon,
       videoMonitorVisible: false,
@@ -134,6 +136,10 @@ export default {
           "[pixelStream] peer-stream 未生效，请确认已加载 static/peer-stream.js"
         );
       }
+      // peer-stream 只在数据通道首次打开时派发一次 onDcOpen；
+      // 刷新页面时通道可能在监听绑定前就已打开，这里补一次检测并轮询兜底
+      this.checkDcReady();
+      this.startDcWatch();
     }
   },
   created() {
@@ -160,6 +166,7 @@ export default {
       clearInterval(this.onlineTimer);
       this.onlineTimer = null;
     }
+    this.clearDcWatch();
     this.clearPipelineShowCaseTimer();
     this.$pixelStream.setSceneLoaded(false);
     this.unbindUeEvents();
@@ -197,6 +204,7 @@ export default {
       this.$nextTick(function() {
         self.applyPendingDetail();
         self.ensurePeerStreamVideo();
+        self.startDcWatch();
         if (self.$pixelStream.lastMenu) {
           self.onSetMenu(self.$pixelStream.lastMenu);
         }
@@ -204,6 +212,32 @@ export default {
           self.$pixelStream.sendGetCurrentState();
         }
       });
+    },
+    // 数据通道就绪检测：通道已打开但 onDcOpen 事件被漏掉时，主动补发 OPEN + GetCurrentState
+    checkDcReady() {
+      if (this.dcHandled) return true;
+      const el = this.pixelStreamRef;
+      if (!el || !el.dc || el.dc.readyState !== "open") return false;
+      this.onPeerStreamDcOpen();
+      return true;
+    },
+    startDcWatch() {
+      const self = this;
+      this.clearDcWatch();
+      if (this.checkDcReady()) return;
+      let tries = 0;
+      this.dcPollTimer = setInterval(function() {
+        tries += 1;
+        if (self.checkDcReady() || tries > 40 || self._isDestroyed) {
+          self.clearDcWatch();
+        }
+      }, 300);
+    },
+    clearDcWatch() {
+      if (this.dcPollTimer) {
+        clearInterval(this.dcPollTimer);
+        this.dcPollTimer = null;
+      }
     },
     applyPixelStreamId(el) {
       const url = this.pixelStreamUrl;
@@ -299,6 +333,8 @@ export default {
       this.$pixelStream.handleMessage(e);
     },
     onPeerStreamDcOpen() {
+      this.dcHandled = true;
+      this.clearDcWatch();
       if (this.$message && typeof this.$message.closeAll === "function") {
         this.$message.closeAll();
       }
@@ -338,6 +374,7 @@ export default {
     },
     onPeerStreamDisconnected() {
       this.loaded = false;
+      this.dcHandled = false;
       this.$pixelStream.ready = false;
       this.$pixelStream.setSceneLoaded(false);
       this.$message.error("服务异常关闭 正在重启");
