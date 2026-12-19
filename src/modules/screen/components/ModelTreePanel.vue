@@ -29,7 +29,28 @@
         @node-click="onNodeClick"
       >
         <span class="tree-node" :data-node-id="data && data.id" slot-scope="{ node, data }">
-          <span class="tree-node-label" :title="node.label">{{ node.label }}</span>
+          <el-tooltip
+            effect="dark"
+            placement="top"
+            :content="node.label"
+            popper-class="model-tree-tooltip"
+            :open-delay="400"
+            :enterable="false"
+            :append-to-body="true"
+          >
+            <span class="tree-node-label">{{ node.label }}</span>
+          </el-tooltip>
+          <button
+            v-if="node && node.isLeaf"
+            type="button"
+            class="tree-locate-btn"
+            title="定位"
+            :data-node-id="data && data.id"
+            @click.stop.prevent="onLocateClick(data, node)"
+            @mousedown.stop
+          >
+            <i class="el-icon-location-outline tree-locate-icon"></i>
+          </button>
           <button
             v-show="iconVisible"
             type="button"
@@ -50,6 +71,7 @@
 <script>
 import api from "@/modules/drafts/api";
 import { getNodeMeshId, normalizeMeshId } from "@/utils/pixelStream";
+import pixelStream from "@/utils/pixelStream";
 import showcaseIcon from "@/assets/img/showcase-icon.png";
 
 function getNodeLabel(item) {
@@ -192,6 +214,18 @@ export default {
       const payload = data || (node && node.data) || {};
       const modelNo = this.getShowcaseModelNo(payload, node);
       this.dispatchShowCase(payload, modelNo);
+    },
+    /** 叶子节点定位按钮：向引擎发送 { event: "LocMesh", data: "" } 事件，data 取节点 meshId/modelNo。 */
+    onLocateClick(data, node) {
+      const payload = data || (node && node.data) || {};
+      const meshId = getNodeMeshId(payload) || this.getShowcaseModelNo(payload, node) || "";
+      if (!meshId) return;
+      if (typeof window.sendLocMesh === "function") {
+        window.sendLocMesh(meshId);
+      } else {
+        pixelStream.sendLocMesh(meshId);
+      }
+      this.$emit("locate", payload, meshId);
     },
     onWindowShowCase(e) {
       const id = this.pickShowcaseText(e && e.detail);
@@ -760,7 +794,7 @@ export default {
   height: 22px;
   min-width: 22px;
   min-height: 22px;
-  margin-left: 8px;
+  margin-left: 6px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -774,20 +808,77 @@ export default {
   z-index: 2;
   pointer-events: auto;
   position: relative;
+  border-radius: 2px;
+  transition: background 0.2s;
 }
+.tree-showcase-btn:hover {
+  background: rgba(73, 234, 252, 0.18);
+}
+.tree-showcase-btn:active {
+  background: rgba(73, 234, 252, 0.28);
+}
+/* 展示图标：原始白色 PNG 通过 filter 着色为主题青蓝 #49eafc（与定位按钮同色） */
 .tree-showcase-icon {
   width: 18px;
   height: 18px;
   display: block;
-  filter: brightness(0) invert(1);
-  opacity: 0.92;
   pointer-events: none;
+  filter: brightness(0) saturate(100%) invert(80%) sepia(48%) saturate(1900%) hue-rotate(152deg) brightness(103%) contrast(102%);
+  transition: filter 0.2s;
 }
 .tree-showcase-btn:hover .tree-showcase-icon {
-  opacity: 1;
+  filter: brightness(0) saturate(100%) invert(90%) sepia(28%) saturate(1700%) hue-rotate(152deg) brightness(108%) contrast(103%);
+}
+/* 叶子节点定位按钮：尺寸与 showcase 按钮一致，使用主题色突出定位语义 */
+.tree-locate-btn {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  z-index: 2;
+  pointer-events: auto;
+  position: relative;
+  color: #49eafc;
+  border-radius: 2px;
+  transition: background 0.2s, color 0.2s;
+}
+.tree-locate-icon {
+  font-size: 16px;
+  line-height: 1;
+  pointer-events: none;
+}
+.tree-locate-btn:hover {
+  background: rgba(73, 234, 252, 0.18);
+  color: #7df3ff;
+}
+.tree-locate-btn:active {
+  background: rgba(73, 234, 252, 0.28);
+}
+/deep/ .el-tree-node.is-current .tree-locate-btn {
+  color: #ffffff;
+}
+/deep/ .el-tree-node.is-current .tree-locate-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
 }
 /deep/ .el-tree-node.is-current .tree-showcase-icon {
   opacity: 1;
+  filter: brightness(0) invert(1);
+}
+/deep/ .el-tree-node.is-current .tree-showcase-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
 }
 </style>
 <style lang="less">
@@ -813,7 +904,7 @@ export default {
   height: 22px;
   min-width: 22px;
   min-height: 22px;
-  margin-left: 8px;
+  margin-left: 6px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -824,12 +915,102 @@ export default {
   outline: none;
   -webkit-appearance: none;
   appearance: none;
+  border-radius: 2px;
+  transition: background 0.2s;
+}
+.model-tree-panel .tree-showcase-btn:hover {
+  background: rgba(73, 234, 252, 0.18);
+}
+.model-tree-panel .tree-showcase-btn:active {
+  background: rgba(73, 234, 252, 0.28);
 }
 .model-tree-panel .tree-showcase-icon {
   width: 18px;
   height: 18px;
   display: block;
-  filter: brightness(0) invert(1);
   pointer-events: none;
+  filter: brightness(0) saturate(100%) invert(80%) sepia(48%) saturate(1900%) hue-rotate(152deg) brightness(103%) contrast(102%);
+  transition: filter 0.2s;
+}
+.model-tree-panel .tree-showcase-btn:hover .tree-showcase-icon {
+  filter: brightness(0) saturate(100%) invert(90%) sepia(28%) saturate(1700%) hue-rotate(152deg) brightness(108%) contrast(103%);
+}
+.model-tree-panel .tree-locate-btn {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  color: #49eafc;
+  border-radius: 2px;
+  transition: background 0.2s, color 0.2s;
+}
+.model-tree-panel .tree-locate-icon {
+  font-size: 16px;
+  line-height: 1;
+  pointer-events: none;
+}
+.model-tree-panel .tree-locate-btn:hover {
+  background: rgba(73, 234, 252, 0.18);
+  color: #7df3ff;
+}
+.model-tree-panel .tree-locate-btn:active {
+  background: rgba(73, 234, 252, 0.28);
+}
+
+/* ======= 节点悬浮提示：深色毛玻璃 + 主题青边 + 圆角阴影（替代原生 title） ======= */
+/* append-to-body 后 popper 挂在 body 下，用 body 前缀提高优先级，确保覆盖 Element 默认 .is-dark */
+body .el-tooltip__popper.model-tree-tooltip {
+  background: rgba(18, 30, 46, 0.95) !important;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(73, 234, 252, 0.35) !important;
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(73, 234, 252, 0.06);
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #e6f6ff !important;
+  max-width: 320px;
+  word-break: break-all;
+  letter-spacing: 0.2px;
+  /* 三维画布和场景浮层 z-index 都很高，tooltip 必须盖过它们 */
+  z-index: 99999 !important;
+}
+body .el-tooltip__popper.model-tree-tooltip[x-placement^="top"] .popper__arrow {
+  border-top-color: rgba(73, 234, 252, 0.35) !important;
+}
+body .el-tooltip__popper.model-tree-tooltip[x-placement^="top"] .popper__arrow::after {
+  border-top-color: rgba(18, 30, 46, 0.95) !important;
+}
+body .el-tooltip__popper.model-tree-tooltip[x-placement^="bottom"] .popper__arrow {
+  border-bottom-color: rgba(73, 234, 252, 0.35) !important;
+}
+body .el-tooltip__popper.model-tree-tooltip[x-placement^="bottom"] .popper__arrow::after {
+  border-bottom-color: rgba(18, 30, 46, 0.95) !important;
+}
+body .el-tooltip__popper.model-tree-tooltip[x-placement^="left"] .popper__arrow {
+  border-left-color: rgba(73, 234, 252, 0.35) !important;
+}
+body .el-tooltip__popper.model-tree-tooltip[x-placement^="left"] .popper__arrow::after {
+  border-left-color: rgba(18, 30, 46, 0.95) !important;
+}
+body .el-tooltip__popper.model-tree-tooltip[x-placement^="right"] .popper__arrow {
+  border-right-color: rgba(73, 234, 252, 0.35) !important;
+}
+body .el-tooltip__popper.model-tree-tooltip[x-placement^="right"] .popper__arrow::after {
+  border-right-color: rgba(18, 30, 46, 0.95) !important;
 }
 </style>

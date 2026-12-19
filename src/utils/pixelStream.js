@@ -20,6 +20,7 @@ export const PIXEL_STREAM_EVENT = {
   SHOW_ONLINE_MONITORING: "ShowOnlineMonitoring",
   SHOW_CASE: "ShowCase",
   EXIT_SHOW_CASE: "ExitShowCase",
+  LOC_MESH: "LocMesh",
   OPEN_VIDEO_MONITOR: "openVideoMonitor",
   GET_CURRENT_STATE: "GetCurrentState",
   RETURN_CURRENT_STATE: "ReturnCurrentState",
@@ -543,6 +544,15 @@ class PixelStreamClient {
       return window.sendShowCase(id);
     }
     return this.send(PIXEL_STREAM_EVENT.SHOW_CASE, id);
+  }
+
+  /** 触发引擎定位到指定 mesh：{ event: "LocMesh", data: "" } */
+  sendLocMesh(modelNo) {
+    const id = unwrapQuoted(modelNo);
+    if (typeof window !== "undefined" && typeof window.sendLocMesh === "function") {
+      return window.sendLocMesh(id);
+    }
+    return this.send(PIXEL_STREAM_EVENT.LOC_MESH, id);
   }
 
   setPendingDetail(meshId, tab) {
