@@ -1,17 +1,19 @@
 <template>
   <div class="cud-commom-form-style lof-pipeline-library">
     <div class="cud__scroll--div">
-      <el-card class="query-card">
-        <el-form :inline="true" size="small" @submit.native.prevent="search">
-          <el-form-item label="关键词">
-            <el-input v-model.trim="query.keyword" clearable maxlength="255"
-              placeholder="管线名称、材料牌号或工作介质" @keyup.enter.native="search"></el-input>
-          </el-form-item>
-          <el-form-item>
-            <el-button type="primary" :loading="loading" @click="search">查询</el-button>
-            <el-button :disabled="loading" @click="reset">重置</el-button>
-          </el-form-item>
-        </el-form>
+      <el-card>
+        <query-form
+          ref="queryForm"
+          queryFormId="lofPipelineLibrary"
+          :queryFields="queryFields"
+          :validate-input="true"
+          :loading="loading"
+          :showMoreSetting="false"
+          labelWidth="120px"
+          class="cud-commom-form-search"
+          @submit="search"
+          @resize="initMaxHeight"
+        ></query-form>
       </el-card>
 
       <el-card>
@@ -21,38 +23,40 @@
           <el-button size="small" :disabled="!selectedIds.length" @click="removeSelected">删除所选</el-button>
         </div>
 
-        <el-table :data="records" v-loading="loading" row-key="id" border stripe
-          highlight-current-row class="cud-office-table" header-row-class-name="cud-office-table-header"
-          @selection-change="selectionChange">
-          <el-table-column type="selection" width="48" fixed="left"></el-table-column>
-          <el-table-column prop="nodeName" label="管线编号" min-width="230" fixed="left" show-overflow-tooltip></el-table-column>
-          <el-table-column prop="outerDiameterMm" label="外径（mm）" width="115" align="right"></el-table-column>
-          <el-table-column prop="wallThicknessMm" label="壁厚（mm）" width="115" align="right"></el-table-column>
-          <el-table-column prop="nominalWallThicknessMm" label="公称壁厚（mm）" width="135" align="right"></el-table-column>
-          <el-table-column prop="wallScheduleCode" label="壁厚等级Sch" width="130" align="center">
+        <el-row class="cud__table--list" :style="{ height: computedTableHeight + 'px' }">
+          <el-table :data="records" v-loading="loading" row-key="id" border stripe
+            highlight-current-row class="cud-office-table" header-row-class-name="cud-office-table-header"
+            :max-height="computedTableHeight"
+            @selection-change="selectionChange">
+          <el-table-column type="selection" width="48" fixed="left" align="center"></el-table-column>
+          <el-table-column prop="nodeName" label="管线编号" min-width="230" fixed="left" align="center" header-align="center" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="outerDiameterMm" label="外径（mm）" width="115" align="center" header-align="center"></el-table-column>
+          <el-table-column prop="wallThicknessMm" label="壁厚（mm）" width="115" align="center" header-align="center"></el-table-column>
+          <el-table-column prop="nominalWallThicknessMm" label="公称壁厚（mm）" width="135" align="center" header-align="center"></el-table-column>
+          <el-table-column prop="wallScheduleCode" label="壁厚等级Sch" width="130" align="center" header-align="center">
             <template slot-scope="scope">{{ dictionaryLabel("schedule", scope.row.wallScheduleCode) }}</template>
           </el-table-column>
-          <el-table-column prop="materialGrade" label="材料牌号" min-width="175" show-overflow-tooltip></el-table-column>
-          <el-table-column prop="isDuplexSteel" label="是否双相钢" width="110" align="center">
+          <el-table-column prop="materialGrade" label="材料牌号" min-width="175" align="center" header-align="center" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="isDuplexSteel" label="是否双相钢" width="110" align="center" header-align="center">
             <template slot-scope="scope">{{ duplexSteelLabel(scope.row.isDuplexSteel) }}</template>
           </el-table-column>
-          <el-table-column prop="materialCategory" label="材料类型" min-width="110" align="center"></el-table-column>
-          <el-table-column prop="fatigueLimitMpa" label="常温疲劳极限（MPa）" width="170" align="right"></el-table-column>
-          <el-table-column prop="operatingTemperatureC" label="运行温度（℃）" width="140" align="right"></el-table-column>
-          <el-table-column prop="operatingPressureMpa" label="运行压力（MPa）" width="140" align="right">
+          <el-table-column prop="materialCategory" label="材料类型" min-width="110" align="center" header-align="center"></el-table-column>
+          <el-table-column prop="fatigueLimitMpa" label="常温疲劳极限（MPa）" width="170" align="center" header-align="center"></el-table-column>
+          <el-table-column prop="operatingTemperatureC" label="运行温度（℃）" width="140" align="center" header-align="center"></el-table-column>
+          <el-table-column prop="operatingPressureMpa" label="运行压力（MPa）" width="140" align="center" header-align="center">
             <template slot-scope="scope">{{ valueOrDash(scope.row.operatingPressureMpa) }} {{ scope.row.pressureBasisCode == null ? "" : "(" + dictionaryLabel("pressure", scope.row.pressureBasisCode) + ")" }}</template>
           </el-table-column>
-          <el-table-column prop="fluidPhaseCode" label="介质类型" width="110" align="center">
+          <el-table-column prop="fluidPhaseCode" label="介质类型" width="110" align="center" header-align="center">
             <template slot-scope="scope">{{ dictionaryLabel("phase", scope.row.fluidPhaseCode) }}</template>
           </el-table-column>
-          <el-table-column prop="fluidDensityKgM3" label="介质密度（kg/m³）" width="155" align="right"></el-table-column>
-          <el-table-column prop="massFlowKgS" label="质量流量（kg/s）" width="145" align="right"></el-table-column>
-          <el-table-column prop="innerDiameterMm" label="内径（mm）" width="115" align="right"></el-table-column>
-          <el-table-column prop="flowAreaMm2" label="流通面积（mm²）" width="145" align="right"></el-table-column>
-          <el-table-column prop="operatingVelocityMs" label="运行流速（m/s）" width="145" align="right"></el-table-column>
-          <el-table-column prop="fluidKineticEnergy" label="流体动能ρv²" width="145" align="right"></el-table-column>
-          <el-table-column prop="dynamicViscosityPaS" label="动力粘度（Pa·s）" width="145" align="right"></el-table-column>
-          <el-table-column label="操作" width="110" fixed="right" align="center">
+          <el-table-column prop="fluidDensityKgM3" label="介质密度（kg/m³）" width="155" align="center" header-align="center"></el-table-column>
+          <el-table-column prop="massFlowKgS" label="质量流量（kg/s）" width="145" align="center" header-align="center"></el-table-column>
+          <el-table-column prop="innerDiameterMm" label="内径（mm）" width="115" align="center" header-align="center"></el-table-column>
+          <el-table-column prop="flowAreaMm2" label="流通面积（mm²）" width="145" align="center" header-align="center"></el-table-column>
+          <el-table-column prop="operatingVelocityMs" label="运行流速（m/s）" width="145" align="center" header-align="center"></el-table-column>
+          <el-table-column prop="fluidKineticEnergy" label="流体动能ρv²" width="145" align="center" header-align="center"></el-table-column>
+          <el-table-column prop="dynamicViscosityPaS" label="动力粘度（Pa·s）" width="145" align="center" header-align="center"></el-table-column>
+          <el-table-column label="操作" width="110" fixed="right" align="center" header-align="center">
             <template slot-scope="scope">
               <el-button type="text" size="small" @click="openEdit(scope.row)">编辑</el-button>
               <el-button type="text" size="small" class="danger-text" @click="removeOne(scope.row)">删除</el-button>
@@ -60,12 +64,25 @@
           </el-table-column>
           <div slot="empty">暂无管线数据</div>
         </el-table>
+        </el-row>
 
-        <div class="pagination-wrap">
-          <el-pagination :current-page="query.current" :page-size="query.size" :total="total"
-            :page-sizes="[10, 20, 50, 100]" layout="total, sizes, prev, pager, next, jumper"
-            :disabled="loading" @size-change="changeSize" @current-change="changePage"></el-pagination>
-        </div>
+        <el-row>
+          <div class="cud-special-pagination cud-special-pagination-button">
+            <el-pagination
+              popper-class="cud-pager-dropdown"
+              class="cud__page"
+              :current-page="query.current"
+              :page-size="query.size"
+              :total="total"
+              :page-sizes="[10, 20, 30, 40]"
+              :pager-count="5"
+              layout="total,sizes, prev, pager, next"
+              :disabled="loading"
+              @size-change="changeSize"
+              @current-change="changePage"
+            ></el-pagination>
+          </div>
+        </el-row>
       </el-card>
     </div>
 
@@ -122,6 +139,8 @@
 
 <script>
 import api from "./api/pipelineLibrary";
+import queryForm from "@/components/common/queryForm";
+import { calcHeight, throttle } from "@/utils/funcUtil";
 import { inputTextBytes } from "@/utils/inputValidation";
 
 const EMPTY_FORM = {
@@ -141,6 +160,7 @@ const NUMBER_FIELDS = [
 
 export default {
   name: "LofPipelineLibrary",
+  components: { queryForm },
   data() {
     const textRequired = (label, maxLength) => ({ validator: (rule, value, done) => {
       if (!String(value || "").trim()) return done(new Error(label + "不能为空"));
@@ -166,13 +186,19 @@ export default {
       done();
     }, trigger: "blur" }];
     return {
-      query: { keyword: "", current: 1, size: 20 }, records: [], total: 0, loading: false,
+      query: { keyword: "", current: 1, size: 20 }, records: [], total: 0, loading: false, maxTableHeight: 0,
       selectedIds: [], requestId: 0, dialogVisible: false, editing: false, saving: false,
       form: Object.assign({}, EMPTY_FORM), editingRow: {}, rules,
       scheduleOptions: [], pressureOptions: [], phaseOptions: [], materialOptions: [], materialLoading: false
     };
   },
   computed: {
+    /** 查询条件：与「小支管信息库」使用同一查询表单组件 */
+    queryFields() {
+      return [{ name: "keyword", label: "关键词", value: "", type: "input", display: true, order: 1, maxLength: 255 }];
+    },
+    /** 表格可用高度，由 calcHeight 按窗口与表格位置计算，保持分页紧贴表格底部 */
+    computedTableHeight() { return this.maxTableHeight; },
     numberInput() { return { maxLength: 32, kind: "number" }; },
     selectedMaterial() {
       return this.materialOptions.find(item => item.id === this.form.materialLibraryId) || {};
@@ -202,7 +228,16 @@ export default {
     this.load();
     this.loadDictionaries();
   },
+  /** 初始化表格高度，并随窗口缩放重新计算 */
+  mounted() {
+    this.initMaxHeight();
+    this.resizeHandler = throttle(this.initMaxHeight, 500);
+    window.addEventListener("resize", this.resizeHandler);
+  },
+  beforeDestroy() { window.removeEventListener("resize", this.resizeHandler); },
   methods: {
+    /** 按窗口高度与表格位置计算表格高度，使分页紧贴表格底部 */
+    initMaxHeight() { calcHeight(this); },
     hasValue(value) { return value !== "" && value !== null && value !== undefined; },
     fixed(value) { return Number.isFinite(value) ? Number(value).toFixed(6).replace(/0+$/, "").replace(/\.$/, "") : "—"; },
     valueOrDash(value) { return this.hasValue(value) ? value : "—"; },
@@ -260,7 +295,13 @@ export default {
       if (value === 0) return "否";
       return "—";
     },
-    search() { this.query.current = 1; this.load(); },
+    /** @param {Object} values 查询表单值；点击重置时查询表单也会以空值触发 */
+    search(values) {
+      const data = values || (this.$refs.queryForm ? this.$refs.queryForm.getQueryForm() : {});
+      this.query.keyword = String((data && data.keyword) || "").trim();
+      this.query.current = 1;
+      this.load();
+    },
     reset() { this.query = { keyword: "", current: 1, size: this.query.size }; this.load(); },
     changeSize(size) { this.query.size = size; this.query.current = 1; this.load(); },
     changePage(page) { this.query.current = page; this.load(); },
@@ -349,14 +390,17 @@ export default {
 </script>
 
 <style scoped>
-.lof-pipeline-library .query-card { margin-bottom: 10px; }
-.lof-pipeline-library .query-card .el-form-item { margin-bottom: 0; }
 .table-button { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding-bottom: 10px; }
 .field-note { margin-right: auto; color: #78818d; font-size: 12px; }
-.pagination-wrap { display: flex; justify-content: flex-end; padding-top: 14px; }
 .pipeline-form { max-height: 68vh; overflow-y: auto; padding: 0 12px; }
 .form-section-title { padding: 8px 0; margin-bottom: 12px; border-bottom: 1px solid #e5e9ef; color: #26384a; font-weight: 600; }
 .pipeline-form .el-select, .pipeline-form .el-input { width: 100%; }
 .rule-note { margin: 0; color: #7b8490; font-size: 12px; line-height: 1.7; }
 .danger-text { color: #e45656; }
+/* 与「小支管信息库」一致：表头与内容居中、表头不换行 */
+/deep/ .cud-office-table th .cell,
+/deep/ .cud-office-table td .cell { text-align: center; }
+/deep/ .cud-office-table th .cell { white-space: nowrap; }
+/* 操作列：编辑 / 删除按钮间距加大 */
+/deep/ .cud-office-table td .el-button + .el-button { margin-left: 12px; }
 </style>

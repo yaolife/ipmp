@@ -3,8 +3,8 @@
     <div class="cud__scroll--div">
       <el-card>
         <query-form ref="queryForm" queryFormId="vibrationFailureRecords" :queryFields="queryFields"
-          :validate-input="true" :loading="loading" :showMoreSetting="false" labelWidth="140px"
-          class="cud-commom-form-search" @submit="search"></query-form>
+          :validate-input="true" :loading="loading" :showMoreSetting="false" labelWidth="120px"
+          class="cud-commom-form-search" @submit="search" @resize="initMaxHeight"></query-form>
       </el-card>
       <el-card>
         <div class="table-button record-toolbar">
@@ -21,8 +21,10 @@
         <el-alert v-if="dictionaryError" :title="dictionaryError" type="warning" :closable="false" show-icon class="dictionary-alert">
           <el-button type="text" size="mini" @click="loadOptions">重新加载字典</el-button>
         </el-alert>
-        <el-table ref="recordsTable" v-loading="loading" :data="records" border stripe row-key="id" class="cud-office-table"
-          header-row-class-name="cud-office-table-header" @selection-change="selected = $event">
+        <el-row class="cud__table--list" :style="{ height: computedTableHeight + 'px' }">
+          <el-table ref="recordsTable" v-loading="loading" :data="records" border stripe row-key="id" class="cud-office-table"
+            :max-height="computedTableHeight"
+            header-row-class-name="cud-office-table-header" @selection-change="selected = $event">
           <el-table-column type="selection" width="48" align="center"></el-table-column>
           <el-table-column type="index" label="序号" width="65" align="center" :index="rowIndex"></el-table-column>
           <el-table-column prop="pipelineCode" label="管线编号" min-width="230" show-overflow-tooltip>
@@ -42,10 +44,24 @@
             </template>
           </el-table-column>
         </el-table>
-        <div class="cud-special-pagination cud-special-pagination-button record-pagination">
-          <el-pagination :current-page="query.current" :page-size="query.size" :total="total" :page-sizes="[10, 20, 30, 40]"
-            layout="total, sizes, prev, pager, next, jumper" :disabled="loading" @size-change="changeSize" @current-change="changePage"></el-pagination>
-        </div>
+        </el-row>
+        <el-row>
+          <div class="cud-special-pagination cud-special-pagination-button">
+            <el-pagination
+              popper-class="cud-pager-dropdown"
+              class="cud__page"
+              :current-page="query.current"
+              :page-size="query.size"
+              :total="total"
+              :page-sizes="[10, 20, 30, 40]"
+              :pager-count="5"
+              layout="total,sizes, prev, pager, next"
+              :disabled="loading"
+              @size-change="changeSize"
+              @current-change="changePage"
+            ></el-pagination>
+          </div>
+        </el-row>
       </el-card>
     </div>
     <el-dialog :title="readonly ? '历史振动失效记录详情' : editing ? '编辑历史振动失效记录' : '新增历史振动失效记录'"
@@ -95,6 +111,7 @@
 <script>
 import api from "./api/vibrationFailure";
 import queryForm from "@/components/common/queryForm";
+import { calcHeight, throttle } from "@/utils/funcUtil";
 import { validateInputText } from "@/utils/inputValidation";
 
 /** 资产管理历史失效事实页面，不依赖模型筛选树或最新模型接口。 */
@@ -105,13 +122,15 @@ export default {
   data() {
     return {
       query: { current: 1, size: 10, pipelineCode: "", correctiveActionReady: null }, appliedQuery: {},
-      records: [], total: 0, selected: [], loading: false, requestId: 0, options: [], dictionaryError: "",
+      records: [], total: 0, selected: [], loading: false, requestId: 0, options: [], dictionaryError: "", maxTableHeight: 0,
       dialogVisible: false, editing: false, readonly: false, editorLoading: false, editorRequestId: 0,
       form: { id: null, pipelineCode: "", failureRecord: "", correctiveActionReady: null }, saving: false,
       deleting: false, exporting: false, downloading: false, importing: false, importVisible: false, importFile: null
     };
   },
   computed: {
+    /** 表格可用高度，由 calcHeight 按窗口与表格位置计算，保持分页紧贴表格底部 */
+    computedTableHeight() { return this.maxTableHeight; },
     /** @return {Array} 查询及重置共用条件，状态编码0不能被当作空值 */
     queryFields() {
       return [
@@ -139,9 +158,20 @@ export default {
   },
   /** 先获取字典再初始化筛选，失败仍允许读取已有历史。 */
   async created() { await this.loadOptions(); this.load(); },
+  /** 初始化表格高度，并随窗口缩放重新计算 */
+  mounted() {
+    this.initMaxHeight();
+    this.resizeHandler = throttle(this.initMaxHeight, 500);
+    window.addEventListener("resize", this.resizeHandler);
+  },
   /** 离开页面后忽略旧请求，防止迟到响应改写已销毁页面。 */
-  beforeDestroy() { this.requestId += 1; this.editorRequestId += 1; },
+  beforeDestroy() {
+    this.requestId += 1; this.editorRequestId += 1;
+    window.removeEventListener("resize", this.resizeHandler);
+  },
   methods: {
+    /** 按窗口高度与表格位置计算表格高度，使分页紧贴表格底部 */
+    initMaxHeight() { calcHeight(this); },
     /** @param {Object} response axios响应 @return {*} 成功数据，失败抛出业务消息 */
     result(response) {
       const body = response && response.data;
@@ -297,8 +327,11 @@ export default {
 
 <style scoped>
 .record-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.record-pagination { margin-top: 18px; }
 .dictionary-alert { margin: 0 0 14px; }
 .record-preview { white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 22px; }
 .import-file-name { color: #2567b1; font-weight: 600; overflow-wrap: anywhere; }
+/* 与「小支管信息库」一致：表头与内容居中、表头不换行 */
+/deep/ .cud-office-table th .cell,
+/deep/ .cud-office-table td .cell { text-align: center; }
+/deep/ .cud-office-table th .cell { white-space: nowrap; }
 </style>

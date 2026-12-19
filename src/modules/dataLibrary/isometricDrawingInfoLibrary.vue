@@ -1,22 +1,19 @@
 <template>
   <div class="cud-commom-form-style isometric-drawing-library">
     <div class="cud__scroll--div">
-      <el-card class="query-card">
-        <el-form :inline="true" size="small" @submit.native.prevent="search">
-          <el-form-item label="关键词">
-            <el-input
-              v-model.trim="query.keyword"
-              clearable
-              maxlength="255"
-              placeholder="节点名称或等轴图图号"
-              @keyup.enter.native="search"
-            ></el-input>
-          </el-form-item>
-          <el-form-item>
-            <el-button type="primary" :loading="loading" @click="search">查询</el-button>
-            <el-button :disabled="loading" @click="reset">重置</el-button>
-          </el-form-item>
-        </el-form>
+      <el-card>
+        <query-form
+          ref="queryForm"
+          queryFormId="isometricDrawingInfoLibrary"
+          :queryFields="queryFields"
+          :validate-input="true"
+          :loading="loading"
+          :showMoreSetting="false"
+          labelWidth="120px"
+          class="cud-commom-form-search"
+          @submit="search"
+          @resize="initHeight"
+        ></query-form>
       </el-card>
 
       <el-card>
@@ -24,16 +21,18 @@
           <el-button size="small" :disabled="importing" @click="downloadTemplate">下载模板</el-button>
           <el-button size="small" type="primary" :loading="importing" @click="openImport">导入</el-button>
         </div>
-        <el-table
-          :data="records"
-          v-loading="loading"
-          row-key="id"
-          border
-          stripe
-          highlight-current-row
-          header-row-class-name="cud-office-table-header"
-          class="cud-office-table"
-        >
+        <el-row class="cud__table--list" :style="{ height: computedTableHeight + 'px' }">
+          <el-table
+            :data="records"
+            v-loading="loading"
+            row-key="id"
+            border
+            stripe
+            highlight-current-row
+            :max-height="computedTableHeight"
+            header-row-class-name="cud-office-table-header"
+            class="cud-office-table"
+          >
           <el-table-column prop="nodeName" label="节点名称" min-width="260" align="center" header-align="center" show-overflow-tooltip></el-table-column>
           <el-table-column prop="isometricDrawingNo" label="等轴图图号" min-width="280" align="center" header-align="center" show-overflow-tooltip></el-table-column>
           <el-table-column label="操作" width="140" fixed="right" align="center" header-align="center">
@@ -43,21 +42,24 @@
             </template>
           </el-table-column>
         </el-table>
-        <div class="pagination-wrap">
-          <el-pagination
-            popper-class="cud-pager-dropdown"
-            class="cud__page"
-            :current-page="query.current"
-            :page-size="query.size"
-            :total="total"
-            :page-sizes="[10, 20, 30, 40]"
-            :pager-count="5"
-            layout="total,sizes, prev, pager, next"
-            :disabled="loading"
-            @size-change="changeSize"
-            @current-change="changePage"
-          ></el-pagination>
-        </div>
+        </el-row>
+        <el-row>
+          <div class="cud-special-pagination cud-special-pagination-button">
+            <el-pagination
+              popper-class="cud-pager-dropdown"
+              class="cud__page"
+              :current-page="query.current"
+              :page-size="query.size"
+              :total="total"
+              :page-sizes="[10, 20, 30, 40]"
+              :pager-count="5"
+              layout="total,sizes, prev, pager, next"
+              :disabled="loading"
+              @size-change="changeSize"
+              @current-change="changePage"
+            ></el-pagination>
+          </div>
+        </el-row>
       </el-card>
     </div>
 
@@ -95,10 +97,12 @@
 
 <script>
 import api from "./api/isometricDrawing";
+import queryForm from "@/components/common/queryForm";
 import { calcHeight, throttle } from "@/utils/funcUtil";
 
 export default {
   name: "IsometricDrawingInfoLibrary",
+  components: { queryForm },
   data() {
     return {
       query: { keyword: "", current: 1, size: 10 },
@@ -119,6 +123,10 @@ export default {
     };
   },
   computed: {
+    /** 查询条件：与「小支管信息库」使用同一查询表单组件 */
+    queryFields() {
+      return [{ name: "keyword", label: "关键词", value: "", type: "input", display: true, order: 1, maxLength: 255 }];
+    },
     computedTableHeight() {
       return this.maxTableHeight;
     }
@@ -169,8 +177,10 @@ export default {
       }
     },
     /** 从当前关键词开始查询。 */
-    search() {
-      this.query.keyword = String(this.query.keyword || "").trim();
+    /** @param {Object} values 查询表单值；点击重置时查询表单也会以空值触发 */
+    search(values) {
+      const data = values || (this.$refs.queryForm ? this.$refs.queryForm.getQueryForm() : {});
+      this.query.keyword = String((data && data.keyword) || "").trim();
       this.query.current = 1;
       this.load();
     },
@@ -302,10 +312,11 @@ export default {
 </script>
 
 <style lang="less" scoped>
-.isometric-drawing-library .query-card { margin-bottom: 10px; }
-.isometric-drawing-library .query-card .el-form-item { margin-bottom: 0; }
 .isometric-drawing-library .table-button { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 10px; }
-.isometric-drawing-library .pagination-wrap { display: flex; justify-content: flex-end; padding-top: 14px; }
 .isometric-drawing-library .record-identity { padding: 12px 14px; margin-bottom: 16px; background: #f5f7fa; color: #606266; border-radius: 4px; }
 .isometric-drawing-library .import-file-name { font-weight: 600; overflow-wrap: anywhere; }
+/* 与「小支管信息库」一致：表头与内容居中、表头不换行 */
+/deep/ .cud-office-table th .cell,
+/deep/ .cud-office-table td .cell { text-align: center; }
+/deep/ .cud-office-table th .cell { white-space: nowrap; }
 </style>

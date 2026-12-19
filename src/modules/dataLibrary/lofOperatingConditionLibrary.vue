@@ -1,15 +1,19 @@
 <template>
   <div class="cud-commom-form-style lof-operating-condition-page">
     <div class="cud__scroll--div">
-      <el-card class="filter-card">
-        <el-form :inline="true" size="small" @submit.native.prevent="search">
-          <el-form-item label="跨距编号"><el-input v-model="query.segmentNo" maxlength="100" clearable placeholder="输入跨距编号"></el-input></el-form-item>
-          <el-form-item label="运行工况"><el-input v-model="query.keyword" maxlength="255" clearable placeholder="输入工况名称"></el-input></el-form-item>
-          <el-form-item>
-            <el-button type="primary" @click="search">查询</el-button>
-            <el-button @click="reset">重置</el-button>
-          </el-form-item>
-        </el-form>
+      <el-card>
+        <query-form
+          ref="queryForm"
+          queryFormId="lofOperatingConditionLibrary"
+          :queryFields="queryFields"
+          :validate-input="true"
+          :loading="loading"
+          :showMoreSetting="false"
+          labelWidth="120px"
+          class="cud-commom-form-search"
+          @submit="search"
+          @resize="initMaxHeight"
+        ></query-form>
       </el-card>
       <el-card>
         <div class="table-button lof-condition-actions">
@@ -18,24 +22,26 @@
           <el-button size="small" icon="el-icon-download" @click="downloadTemplate">下载模板</el-button>
           <el-button size="small" icon="el-icon-document" @click="exportExcel">导出Excel</el-button>
         </div>
-        <el-table :data="records" v-loading="loading" border stripe height="calc(100vh - 295px)" class="cud-office-table">
-          <el-table-column prop="segmentNo" label="跨距编号" min-width="120" fixed="left" align="center"></el-table-column>
-          <el-table-column prop="unitNo" label="机组" width="80" align="center"></el-table-column>
-          <el-table-column prop="systemCode" label="系统" width="90" align="center"></el-table-column>
-          <el-table-column prop="operatingCondition" label="运行工况（多选）" min-width="200" align="center" show-overflow-tooltip></el-table-column>
-          <el-table-column prop="operatingTemperatureC" label="运行温度（℃）" min-width="130" align="center"></el-table-column>
-          <el-table-column prop="operatingPressureMpa" label="运行压力（MPa）" min-width="130" align="center"></el-table-column>
-          <el-table-column prop="mediumType" label="介质类型（自动）" min-width="130" align="center"></el-table-column>
-          <el-table-column prop="mediumDensityKgM3" label="介质密度（kg/m³，自动）" min-width="165" align="center"></el-table-column>
-          <el-table-column prop="massFlowKgS" label="质量流量（kg/s）" min-width="135" align="center"></el-table-column>
-          <el-table-column prop="operatingVelocityMS" label="运行流速（m/s，自动）" min-width="160" align="center"></el-table-column>
-          <el-table-column prop="fluidKineticEnergy" label="流体动能ρv²（自动）" min-width="155" align="center"></el-table-column>
-          <el-table-column prop="dynamicViscosityPaS" label="动力粘度（Pa·s）" min-width="135" align="center"></el-table-column>
-          <el-table-column prop="maxFluidKineticEnergy" label="工艺流体最大动能（自动）" min-width="180" align="center"></el-table-column>
-          <el-table-column prop="historicalVibrationFeedback" label="历史振动反馈" min-width="180" align="center" show-overflow-tooltip></el-table-column>
-          <el-table-column prop="gasMolecularWeightGMol" label="气体分子量（g/mol）" min-width="150" align="center"></el-table-column>
-          <el-table-column prop="specificHeatRatio" label="比热容γ（自动）" min-width="130" align="center"></el-table-column>
-          <el-table-column prop="fluidBulkModulusPa" label="流体体积模量（自动）" min-width="155" align="center"></el-table-column>
+        <el-row class="cud__table--list" :style="{ height: computedTableHeight + 'px' }">
+          <el-table :data="records" v-loading="loading" border stripe class="cud-office-table"
+            :max-height="computedTableHeight">
+          <el-table-column prop="segmentNo" label="跨距编号" min-width="140" fixed="left" align="center"></el-table-column>
+          <el-table-column prop="unitNo" label="机组" width="90" align="center"></el-table-column>
+          <el-table-column prop="systemCode" label="系统" width="100" align="center"></el-table-column>
+          <el-table-column prop="operatingCondition" label="运行工况（多选）" min-width="220" align="center" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="operatingTemperatureC" label="运行温度（℃）" min-width="150" align="center"></el-table-column>
+          <el-table-column prop="operatingPressureMpa" label="运行压力（MPa）" min-width="160" align="center"></el-table-column>
+          <el-table-column prop="mediumType" label="介质类型（自动）" min-width="160" align="center"></el-table-column>
+          <el-table-column prop="mediumDensityKgM3" label="介质密度（kg/m³，自动）" min-width="210" align="center"></el-table-column>
+          <el-table-column prop="massFlowKgS" label="质量流量（kg/s）" min-width="170" align="center"></el-table-column>
+          <el-table-column prop="operatingVelocityMS" label="运行流速（m/s，自动）" min-width="210" align="center"></el-table-column>
+          <el-table-column prop="fluidKineticEnergy" label="流体动能ρv²（自动）" min-width="200" align="center"></el-table-column>
+          <el-table-column prop="dynamicViscosityPaS" label="动力粘度（Pa·s）" min-width="170" align="center"></el-table-column>
+          <el-table-column prop="maxFluidKineticEnergy" label="工艺流体最大动能（自动）" min-width="230" align="center"></el-table-column>
+          <el-table-column prop="historicalVibrationFeedback" label="历史振动反馈" min-width="190" align="center" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="gasMolecularWeightGMol" label="气体分子量（g/mol）" min-width="190" align="center"></el-table-column>
+          <el-table-column prop="specificHeatRatio" label="比热容γ（自动）" min-width="170" align="center"></el-table-column>
+          <el-table-column prop="fluidBulkModulusPa" label="流体体积模量（自动）" min-width="200" align="center"></el-table-column>
           <el-table-column label="操作" width="105" fixed="right" align="center">
             <template slot-scope="scope">
               <el-button type="text" size="small" @click="openEdit(scope.row)">编辑</el-button>
@@ -43,9 +49,24 @@
             </template>
           </el-table-column>
         </el-table>
-        <div class="library-pagination cud-special-pagination cud-special-pagination-button">
-          <el-pagination background layout="total, sizes, prev, pager, next, jumper" :current-page="query.current" :page-size="query.size" :page-sizes="[10,20,30,40]" :total="total" @size-change="changeSize" @current-change="changePage"></el-pagination>
-        </div>
+        </el-row>
+        <el-row>
+          <div class="cud-special-pagination cud-special-pagination-button">
+            <el-pagination
+              popper-class="cud-pager-dropdown"
+              class="cud__page"
+              :current-page="query.current"
+              :page-size="query.size"
+              :total="total"
+              :page-sizes="[10, 20, 30, 40]"
+              :pager-count="5"
+              layout="total,sizes, prev, pager, next"
+              :disabled="loading"
+              @size-change="changeSize"
+              @current-change="changePage"
+            ></el-pagination>
+          </div>
+        </el-row>
       </el-card>
     </div>
     <input ref="fileInput" type="file" accept=".xls,.xlsx" hidden @change="importFile">
@@ -80,18 +101,41 @@
 <script>
 import api from "./api/lofOperatingCondition";
 import { saveAs } from "file-saver";
+import queryForm from "@/components/common/queryForm";
+import { calcHeight, throttle } from "@/utils/funcUtil";
 
 export default {
   name: "LofOperatingConditionLibrary",
+  components: { queryForm },
   data() {
     return {
       query: { segmentNo: "", keyword: "", current: 1, size: 10 }, records: [], total: 0,
-      loading: false, saving: false, dialogVisible: false, editing: false,
+      loading: false, saving: false, dialogVisible: false, editing: false, maxTableHeight: 0,
       form: {}, basicOptions: [], basicLoading: false, conditionOptions: ["正常运行", "特殊瞬态", "B-105%"]
     };
   },
+  computed: {
+    /** 查询条件：与「小支管信息库」使用同一查询表单组件 */
+    queryFields() {
+      return [
+        { name: "segmentNo", label: "跨距编号", value: "", type: "input", display: true, order: 1, maxLength: 100 },
+        { name: "keyword", label: "运行工况", value: "", type: "input", display: true, order: 2, maxLength: 255 }
+      ];
+    },
+    /** 表格可用高度，由 calcHeight 按窗口与表格位置计算，保持分页紧贴表格底部 */
+    computedTableHeight() { return this.maxTableHeight; }
+  },
   created() { this.load(); },
+  /** 初始化表格高度，并随窗口缩放重新计算 */
+  mounted() {
+    this.initMaxHeight();
+    this.resizeHandler = throttle(this.initMaxHeight, 500);
+    window.addEventListener("resize", this.resizeHandler);
+  },
+  beforeDestroy() { window.removeEventListener("resize", this.resizeHandler); },
   methods: {
+    /** 按窗口高度与表格位置计算表格高度，使分页紧贴表格底部 */
+    initMaxHeight() { calcHeight(this); },
     result(res) {
       const body = res && res.data;
       if (!body || String(body.code) !== "0") throw new Error(body && (body.msg || body.message) || "操作失败");
@@ -106,7 +150,14 @@ export default {
       } catch (error) { this.$message.error(error.message || "LOF工况查询失败"); }
       finally { this.loading = false; }
     },
-    search() { this.query.current = 1; this.load(); },
+    /** @param {Object} values 查询表单值；点击重置时查询表单也会以空值触发 */
+    search(values) {
+      const data = values || (this.$refs.queryForm ? this.$refs.queryForm.getQueryForm() : {});
+      this.query.segmentNo = String((data && data.segmentNo) || "").trim();
+      this.query.keyword = String((data && data.keyword) || "").trim();
+      this.query.current = 1;
+      this.load();
+    },
     reset() { this.query = { segmentNo: "", keyword: "", current: 1, size: this.query.size }; this.load(); },
     changeSize(size) { this.query.size = size; this.query.current = 1; this.load(); },
     changePage(page) { this.query.current = page; this.load(); },
@@ -169,8 +220,9 @@ export default {
 </script>
 
 <style scoped>
-.filter-card { margin-bottom: 12px; }
-.filter-card .el-form-item { margin-bottom: 0; }
 .lof-condition-actions { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 10px; }
-.library-pagination { display: flex; justify-content: flex-end; padding-top: 12px; }
+/* 与「小支管信息库」一致：表头与内容居中、表头不换行 */
+/deep/ .cud-office-table th .cell,
+/deep/ .cud-office-table td .cell { text-align: center; }
+/deep/ .cud-office-table th .cell { white-space: nowrap; }
 </style>
