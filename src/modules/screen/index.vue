@@ -122,24 +122,7 @@ export default {
     },
     pixelStreamRef(el) {
       if (!el) return;
-      el.addEventListener("message", this.onPeerStreamMessage);
-      el.addEventListener("onDcOpen", this.onPeerStreamDcOpen);
-      el.addEventListener("ueDisConnected", this.onPeerStreamDisconnected);
-      el.addEventListener("connLimit", this.onPeerStreamConnLimit);
-      el.addEventListener("playing", this.onPeerStreamPlaying);
-      el.addEventListener("loadeddata", this.onPeerStreamPlaying);
-      el.enableChinese = true;
-      this.$pixelStream.attachElement(el);
-      window.pixelStreamRef = el;
-      if (typeof el.emitMessage !== "function") {
-        console.error(
-          "[pixelStream] peer-stream 未生效，请确认已加载 static/peer-stream.js"
-        );
-      }
-      // peer-stream 只在数据通道首次打开时派发一次 onDcOpen；
-      // 刷新页面时通道可能在监听绑定前就已打开，这里补一次检测并轮询兜底
-      this.checkDcReady();
-      this.startDcWatch();
+      this.bindPeerStreamElement(el);
     }
   },
   created() {
@@ -260,7 +243,10 @@ export default {
       const wrap = this.$refs.videoWrapper;
       if (!wrap || !this.pixelStreamUrl) return;
       if (this.pixelStreamRef && this.pixelStreamRef.isConnected) {
-        if (this.isCorrectStream(this.pixelStreamRef)) return;
+        if (this.isCorrectStream(this.pixelStreamRef)) {
+          this.bindPeerStreamElement(this.pixelStreamRef);
+          return;
+        }
         this.applyPixelStreamId(this.pixelStreamRef);
         try {
           this.pixelStreamRef.ws.close(1000);
@@ -274,7 +260,10 @@ export default {
       if (el && typeof el.emitMessage === "function") {
         this.applyPixelStreamId(el);
         this.applyPeerStreamLayout(el, wrap);
-        if (this.pixelStreamRef !== el) this.pixelStreamRef = el;
+        if (this.pixelStreamRef !== el) {
+          this.pixelStreamRef = el;
+        }
+        this.bindPeerStreamElement(el);
         if (el.ws && el.ws.url && !/[?&]urlPrefix=YJ3DVP(?:&|$)/i.test(el.ws.url) && typeof el.connectedCallback === "function") {
           try {
             el.ws.close(1000);
@@ -292,6 +281,8 @@ export default {
       this.applyPixelStreamId(el);
       el.className = "pixelStream";
       this.applyPeerStreamLayout(el, wrap);
+      // 先绑定监听再挂载：挂载即开始握手，避免刷新时漏掉 onDcOpen 与引擎首包
+      this.bindPeerStreamElement(el);
       wrap.appendChild(el);
       this.pixelStreamRef = el;
     },
@@ -314,9 +305,35 @@ export default {
       el.style.objectFit = "fill";
       el.style.background = "#000";
     },
+    // 绑定 peer-stream 事件。必须在元素 appendChild 之前调用：
+    // 元素一挂载就会立刻建立 websocket，刷新页面时服务端是热的、握手很快，
+    // 数据通道打开以及引擎首条消息（UserInfo / SetMenu / ReturnCurrentState）
+    // 可能早于 Vue watcher 触发而全部丢失，导致引擎一直等不到指令、画面全黑。
+    bindPeerStreamElement(el) {
+      if (!el || el.__ipmpBound) return;
+      el.__ipmpBound = true;
+      el.addEventListener("message", this.onPeerStreamMessage);
+      el.addEventListener("onDcOpen", this.onPeerStreamDcOpen);
+      el.addEventListener("ueDisConnected", this.onPeerStreamDisconnected);
+      el.addEventListener("connLimit", this.onPeerStreamConnLimit);
+      el.addEventListener("playing", this.onPeerStreamPlaying);
+      el.addEventListener("loadeddata", this.onPeerStreamPlaying);
+      el.enableChinese = true;
+      this.$pixelStream.attachElement(el);
+      window.pixelStreamRef = el;
+      if (typeof el.emitMessage !== "function") {
+        console.error(
+          "[pixelStream] peer-stream 未生效，请确认已加载 static/peer-stream.js"
+        );
+      }
+      // peer-stream 只在数据通道首次打开时派发一次 onDcOpen，这里补检测并轮询兜底
+      this.checkDcReady();
+      this.startDcWatch();
+    },
     unbindPeerStreamRef() {
       const el = this.pixelStreamRef;
       if (el) {
+        el.__ipmpBound = false;
         el.removeEventListener("message", this.onPeerStreamMessage);
         el.removeEventListener("onDcOpen", this.onPeerStreamDcOpen);
         el.removeEventListener("ueDisConnected", this.onPeerStreamDisconnected);
@@ -340,7 +357,22 @@ export default {
       }
       this.$pixelStream.ready = true;
       this.$pixelStream.send(this.$pixelStream.EVENTS.OPEN, {});
+      // 刷新重连时引擎实例可能已经在运行，不会再次主动请求 UserInfo，
+      // 前端必须主动上报身份，否则引擎不恢复业务场景（表现为黑屏）
+      this.sendUserInfo();
       this.$pixelStream.sendGetCurrentState();
+      const self = this;
+      [600, 2000].forEach(function(delay) {
+        setTimeout(function() {
+          if (self._isDestroyed || !self.$pixelStream.ready) return;
+          self.sendUserInfo();
+          self.$pixelStream.sendGetCurrentState();
+          const el = self.pixelStreamRef;
+          if (el && typeof el.sendClientResolution === "function") {
+            el.sendClientResolution();
+          }
+        }, delay);
+      });
       const el = this.pixelStreamRef;
       this.applyPeerStreamLayout(el);
       if (el && typeof el.sendClientResolution === "function") {
@@ -364,7 +396,9 @@ export default {
       }
     },
     onPeerStreamPlaying() {
-      this.markPixelStreamLoaded();
+      // 只代表视频有帧，不代表引擎场景已就绪，这里仅推进进度条
+      if (this.loaded) return;
+      if (this.progress < 60) this.progress = 60;
     },
     markPixelStreamLoaded() {
       this.loaded = true;
@@ -425,6 +459,7 @@ export default {
     /** 引擎 loaded 到达后，再按 URL 中的 PipelineId 发送 ShowCase。 */
     onEngineLoaded() {
       this.engineLoaded = true;
+      this.markPixelStreamLoaded();
       this.schedulePipelineShowCase();
     },
     clearPipelineShowCaseTimer() {
@@ -447,16 +482,11 @@ export default {
         self.$pixelStream.sendShowCase(pipelineId);
       }, 300);
     },
+    sendUserInfo() {
+      this.$pixelStream.send("userInfo", this.$pixelStream.getUserInfoPayload());
+    },
     onUeUserInfo() {
-      const name =
-        sessionStorage.getItem("user") ||
-        sessionStorage.getItem("userName") ||
-        "admin";
-      this.$pixelStream.send("userInfo", {
-        id: name,
-        name: name,
-        fullName: name
-      });
+      this.sendUserInfo();
     },
     onUeProgress(data) {
       this.progress = Number(data) || 0;
@@ -502,6 +532,8 @@ export default {
       this.videoMonitorUrl = "";
     },
     onReturnCurrentState(data) {
+      // 引擎能返回当前状态，说明业务已就绪（刷新重连时可能收不到 loaded）
+      this.markPixelStreamLoaded();
       const state = this.$pixelStream.normalizeCurrentState(data);
       const states = this.$pixelStream.STATES;
       if (state === states.NONE) {
@@ -535,7 +567,6 @@ export default {
       this.onlineCountVisible = showPlant;
       if (showPlant) {
         this.showcaseIconVisible = true;
-        this.markPixelStreamLoaded();
         this.refreshOnlineCount();
       } else {
         this.detailVisible = false;
