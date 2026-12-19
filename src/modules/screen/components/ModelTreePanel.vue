@@ -986,8 +986,9 @@ body .el-tooltip__popper.model-tree-tooltip {
   max-width: 320px;
   word-break: break-all;
   letter-spacing: 0.2px;
-  /* 三维画布和场景浮层 z-index 都很高，tooltip 必须盖过它们 */
-  z-index: 99999 !important;
+  /* 三维画布 z-index:1，树面板所在浮层 z-index:2147482000，入口 loading 2147483000。
+     tooltip 必须高于树面板浮层、低于 loading，否则会被浮层整体压住而不可见。 */
+  z-index: 2147482500 !important;
 }
 body .el-tooltip__popper.model-tree-tooltip[x-placement^="top"] .popper__arrow {
   border-top-color: rgba(73, 234, 252, 0.35) !important;
