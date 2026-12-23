@@ -9,7 +9,7 @@
           <div class="card-body">
             <div class="form-row form-row-3">
               <div class="form-group">
-                <label>管段选择</label>
+                <label>跨距选择</label>
                 <lof-segment-select v-model="segmentId" :selected="currentSegment"
                   @selected="rememberSegmentOption" @change="onSegmentChange"></lof-segment-select>
               </div>
@@ -726,7 +726,7 @@ export default {
       this.stress.limit = maintained.dynamicStress.stressLimit;
     },
     autoConfigFromSegment(seg) {
-      const support = (seg && (seg.supportType || seg.support || seg.stiffnessGrade)) || "";
+      const support = (seg && (seg.supportTypeValue || seg.supportTypeName || seg.supportType || seg.support || seg.stiffnessGrade)) || "";
       if (String(support).indexOf("刚性") >= 0) return "straight";
       if (String(support).indexOf("中刚") >= 0) return "elbowGuided";
       if (String(support).indexOf("中等") >= 0) return "cantilever";

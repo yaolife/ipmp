@@ -40,7 +40,7 @@
       :class="{ 'is-fill-tab': activeTab === 'sap' }"
     >
       <el-tabs v-model="activeTab" class="detail-tabs">
-        <el-tab-pane name="basic">
+        <el-tab-pane name="detail">
           <span slot="label" class="tab-with-icon">
             <tab-svg name="file-text"></tab-svg>
             {{ $t("lang.screen_tab_basic") }}
@@ -84,7 +84,31 @@
             </el-row>
           </div>
 
-          <div class="section-block">
+          <div v-if="componentLibraryFields.length" class="section-block component-library-section">
+            <div class="component-library-heading">
+              <div class="section-title">{{ componentLibrary.label }}基本信息</div>
+              <el-button
+                v-if="componentLibraryEditableFields.length"
+                size="mini"
+                :disabled="componentSaving"
+                @click="openComponentEditor"
+              >编辑可维护字段</el-button>
+            </div>
+            <el-row :gutter="24" class="form-grid">
+              <el-col
+                :span="field.wide ? 24 : 8"
+                v-for="field in componentLibraryFields"
+                :key="'component-' + field.prop"
+              >
+                <div class="field component-library-field">
+                  <label>{{ field.label }}</label>
+                  <span class="component-library-value">{{ formatComponentField(field) }}</span>
+                </div>
+              </el-col>
+            </el-row>
+          </div>
+
+          <div v-if="!isSupportComponent" class="section-block">
             <div class="section-title">{{ $t("lang.location_belong") }}</div>
             <el-row :gutter="24" class="form-grid">
               <el-col
@@ -105,8 +129,9 @@
           </div>
 
           <div class="section-block">
-            <div class="section-title">{{ $t("lang.hierarchy_locate") }}</div>
-            <el-row :gutter="24" class="form-grid">
+            <div v-if="!isSupportComponent" class="section-title">{{ $t("lang.hierarchy_locate") }}</div>
+            <div v-else class="section-title">附件与私有属性</div>
+            <el-row v-if="!isSupportComponent" :gutter="24" class="form-grid">
               <el-col
                 :span="8"
                 v-for="item in hierarchyFields"
@@ -224,14 +249,7 @@
               </div>
             </div>
           </div>
-        </el-tab-pane>
-
-        <el-tab-pane name="technical">
-          <span slot="label" class="tab-with-icon">
-            <tab-svg name="settings-2"></tab-svg>
-            {{ $t("lang.tab_tech_params") }}
-          </span>
-          <div class="section-block">
+          <div v-if="!isSupportComponent" class="section-block">
             <div class="section-title">{{ $t("lang.run_condition") }}</div>
             <el-row :gutter="24" class="form-grid">
               <el-col
@@ -278,14 +296,8 @@
               </el-col>
             </el-row>
           </div>
-        </el-tab-pane>
-
-        <el-tab-pane name="lof">
-          <span slot="label" class="tab-with-icon">
-            <tab-svg name="database"></tab-svg>
-            {{ $t("lang.tab_lof_basic") }}
-          </span>
           <div
+            v-if="!isSupportComponent"
             class="section-block"
             v-for="section in lofSections"
             :key="section.title"
@@ -879,11 +891,64 @@
         <el-button size="small" @click="cancelMaterialMatches">取消</el-button>
       </span>
     </el-dialog>
+    <el-dialog
+      v-if="componentLibrary"
+      :title="'编辑' + componentLibrary.label + '信息'"
+      :visible.sync="componentEditorVisible"
+      width="900px"
+      append-to-body
+      :close-on-click-modal="false"
+      :close-on-press-escape="!componentSaving"
+    >
+      <el-form :model="componentEditForm" label-position="top" size="small">
+        <el-row :gutter="22">
+          <el-col
+            v-for="field in componentLibraryEditableFields"
+            :key="'component-edit-' + field.prop"
+            :span="field.wide ? 24 : 8"
+          >
+            <el-form-item :label="field.label">
+              <el-select
+                v-if="componentFieldOptions(field).length"
+                v-model="componentEditForm[field.prop]"
+                clearable
+                placeholder="未维护"
+              >
+                <el-option
+                  v-for="option in componentFieldOptions(field)"
+                  :key="option.value"
+                  :label="option.label"
+                  :value="option.value"
+                ></el-option>
+              </el-select>
+              <el-input
+                v-else
+                v-model="componentEditForm[field.prop]"
+                :type="field.wide ? 'textarea' : 'text'"
+                :rows="field.wide ? 3 : undefined"
+                :maxlength="field.maxLength || 255"
+                v-input-check="componentInputRule(field)"
+                :placeholder="field.placeholder || '未维护'"
+              ></el-input>
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+      <div slot="footer">
+        <el-button size="small" :disabled="componentSaving" @click="componentEditorVisible = false">取消</el-button>
+        <el-button size="small" type="primary" :loading="componentSaving" @click="saveComponentFields">保存</el-button>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
 <script>
 import { componentLofSections, emptyLofDetailFields, lofDetailPayload } from "@/modules/drafts/components/lofDetailFields";
+import COMPONENT_LIBRARIES from "@/modules/dataLibrary/componentLibraryFields";
+import createComponentInfoApi from "@/modules/dataLibrary/api/componentInfo";
+import weldInfoApi from "@/modules/dataLibrary/api/weld";
+import pipelineLibraryApi from "@/modules/lof/api/pipelineLibrary";
+import supportApi from "@/modules/fupport/api";
 import api from "../api";
 import OnlineMonitor from "@/modules/onlineMonitor/OnlineMonitor.vue";
 import SapRelatedData from "./SapRelatedData.vue";
@@ -903,6 +968,151 @@ const PIPE_LOF_TYPES = [0, 1, 2, 3];
 const RIGID_LOF_TYPES = [5, 6, 7, 8, 9, 10, 11, 12];
 const WELD_LOF_TYPE = 4;
 const THERMOWELL_LOF_TYPE = 13;
+const COMPONENT_LIBRARY_TYPES = {
+  support: [20],
+  pipeline: [0],
+  weld: [4],
+  valve: [5, 6, 7, 8, 9, 10, 24],
+  orifice: [11],
+  equipment: [13, 26],
+  smallBranch: [22, 23]
+};
+const DIRECTORY_COMPONENT_LIBRARIES = Object.assign({}, COMPONENT_LIBRARIES, {
+  pipeline: {
+    label: "管道",
+    editableProps: [
+      "outerDiameterMm", "wallThicknessMm", "nominalWallThicknessMm", "wallScheduleCode", "materialGrade",
+      "operatingTemperatureC", "operatingPressureMpa", "pressureBasisCode", "fluidPhaseCode", "workingMedium",
+      "fluidDensityKgM3", "massFlowKgS", "dynamicViscosityPaS", "sourceRemark"
+    ],
+    fields: [
+      { prop: "outerDiameterMm", label: "外径Dext(mm)", numeric: true },
+      { prop: "wallThicknessMm", label: "实际壁厚T(mm)", numeric: true },
+      { prop: "nominalWallThicknessMm", label: "公称壁厚(mm)", numeric: true },
+      { prop: "wallScheduleCode", label: "壁厚等级Sch编码", options: [] },
+      { prop: "materialGrade", label: "材料牌号", maxLength: 100 },
+      { prop: "isDuplexSteel", label: "是否双相钢", readonly: true, options: [
+        { value: 0, label: "否" }, { value: 1, label: "是" }
+      ] },
+      { prop: "materialCategory", label: "材料类型", readonly: true },
+      { prop: "fatigueLimitMpa", label: "常温疲劳极限(MPa)", readonly: true, numeric: true },
+      { prop: "operatingTemperatureC", label: "运行温度TP(℃)", numeric: true },
+      { prop: "operatingPressureMpa", label: "运行压力P(MPa)", numeric: true },
+      { prop: "pressureBasisCode", label: "压力基准编码", options: [
+        { value: 0, label: "表压" }, { value: 1, label: "绝压" }
+      ] },
+      { prop: "fluidPhaseCode", label: "介质相态编码", options: [
+        { value: 0, label: "液体" }, { value: 1, label: "气体" }, { value: 2, label: "两相" }
+      ] },
+      { prop: "workingMedium", label: "工作介质或组分", maxLength: 128 },
+      { prop: "fluidDensityKgM3", label: "介质密度(kg/m³)", numeric: true },
+      { prop: "massFlowKgS", label: "质量流量(kg/s)", numeric: true },
+      { prop: "innerDiameterMm", label: "内径Dint(mm)", readonly: true, numeric: true },
+      { prop: "flowAreaMm2", label: "流通面积A(mm²)", readonly: true, numeric: true },
+      { prop: "operatingVelocityMs", label: "运行流速(m/s)", readonly: true, numeric: true },
+      { prop: "fluidKineticEnergy", label: "流体动能ρv²", readonly: true, numeric: true },
+      { prop: "dynamicViscosityPaS", label: "动力粘度(Pa·s)", numeric: true },
+      { prop: "sourceRemark", label: "来源与待核说明", wide: true, maxLength: 2000 }
+    ]
+  },
+  weld: {
+    label: "焊缝",
+    fields: [
+      { prop: "weldCode", label: "焊缝编码", maxLength: 128 },
+      { prop: "discontinuityName", label: "不连续点名称", maxLength: 255 },
+      { prop: "weldType", label: "焊缝类型", maxLength: 128 },
+      { prop: "weldCategory", label: "焊接形式", maxLength: 128 },
+      { prop: "stressConcentrationFactor", label: "应力集中系数", numeric: true },
+      { prop: "fatigueLevel", label: "疲劳等级", maxLength: 128 },
+      { prop: "visualDefectStandard", label: "目视巡检缺陷参考标准", wide: true, maxLength: 500 },
+      { prop: "branchOuterDiameter", label: "支管外径(mm)", numeric: true },
+      { prop: "branchThickness", label: "支管壁厚(mm)", numeric: true },
+      { prop: "weldedBoss", label: "对焊管座", options: [
+        { value: 0, label: "否" }, { value: 1, label: "是" }
+      ] },
+      { prop: "duplexSteel", label: "双相钢材料", options: [
+        { value: 0, label: "否" }, { value: 1, label: "是" }
+      ] },
+      { prop: "sourceDistances", label: "声源至焊缝距离", wide: true, maxLength: 2000 }
+    ]
+  },
+  support: {
+    label: "支吊架",
+    editableProps: [
+      "systemNumber", "installationArea", "roomNumber", "supportHangerClassification",
+      "hangerType", "functionalModel", "numberFunctionalParts", "manufacturerName", "isometricNumber",
+      "supportHangerInstallationDrawingNumber", "supportHangerInstallationDiagramInternalCode", "pipelineNumber",
+      "pipeSegmentNo", "isEffectiveSupport", "flowChartNumber", "pipelineCoordinatesFlowChart", "pipelineRccmGrade",
+      "pipelineNominalDiameter", "pipeDiameter", "pipeCenterElevation", "workPressure", "operatingTemperature",
+      "thermalDisplacement", "hotAndColdX", "hotAndColdY", "hotAndColdZ", "structuralLoad", "coldLoad",
+      "thermalLoad", "stiffness", "itinerary", "inspectionCycle", "requiredScale", "maximumScale", "minimumScale",
+      "requiredLoad", "maximumLoad", "minimumLoad", "zeroScaleLoad", "remark"
+    ],
+    fields: [
+      { prop: "unitNumber", label: "机组", readonly: true },
+      { prop: "systemNumber", label: "系统" },
+      { prop: "nuclearIslandConventionalIsland", label: "核岛/常规岛", readonly: true },
+      { prop: "installationArea", label: "安装区域" },
+      { prop: "roomNumber", label: "房间号" },
+      { prop: "supportHangerClassification", label: "支吊架分类", options: [
+        { value: "支吊架", label: "支吊架" },
+        { value: "弹簧支吊架", label: "弹簧支吊架" },
+        { value: "阻尼器", label: "阻尼器" }
+      ] },
+      { prop: "hangerType", label: "支吊架类型代码" },
+      { prop: "functionalModel", label: "功能件型号" },
+      { prop: "rccmGradeSupportHanger", label: "支吊架RCCM等级", readonly: true },
+      { prop: "numberFunctionalParts", label: "功能件数量" },
+      { prop: "manufacturerName", label: "制造商名称" },
+      { prop: "isometricNumber", label: "等轴图号" },
+      { prop: "supportHangerInstallationDrawingNumber", label: "支吊架安装图号" },
+      { prop: "supportHangerInstallationDiagramInternalCode", label: "支吊架安装图内部码" },
+      { prop: "pipelineNumber", label: "所在管线编号" },
+      { prop: "pipeSegmentNo", label: "管段编号" },
+      { prop: "isEffectiveSupport", label: "是否有效支撑", options: [
+        { value: 0, label: "否" }, { value: 1, label: "是" }
+      ] },
+      { prop: "flowChartNumber", label: "流程图号" },
+      { prop: "pipelineCoordinatesFlowChart", label: "管线在流程图中的坐标" },
+      { prop: "pipelineRccmGrade", label: "管线RCCM等级" },
+      { prop: "pipelineNominalDiameter", label: "管线公称直径(英寸)" },
+      { prop: "pipeDiameter", label: "管道外径(mm)" },
+      { prop: "pipeCenterElevation", label: "管道中心标高" },
+      { prop: "workPressure", label: "工作压力(bar)" },
+      { prop: "operatingTemperature", label: "工作温度(℃)" },
+      { prop: "thermalDisplacement", label: "热位移(mm)" },
+      { prop: "hotAndColdX", label: "X方向冷态/热态位移(mm)" },
+      { prop: "hotAndColdY", label: "Y方向冷态/热态位移(mm)" },
+      { prop: "hotAndColdZ", label: "Z方向冷态/热态位移(mm)" },
+      { prop: "structuralLoad", label: "结构载荷(kN)" },
+      { prop: "coldLoad", label: "冷态载荷/安装载荷(kN)" },
+      { prop: "thermalLoad", label: "热态载荷/工作载荷(kN)" },
+      { prop: "stiffness", label: "刚度(N/mm)" },
+      { prop: "itinerary", label: "行程(mm)" },
+      { prop: "inspectionCycle", label: "检查周期" },
+      { prop: "requiredScale", label: "要求刻度(mm)" },
+      { prop: "maximumScale", label: "最大刻度(mm)" },
+      { prop: "minimumScale", label: "最小刻度(mm)" },
+      { prop: "requiredLoad", label: "要求载荷(kN)" },
+      { prop: "maximumLoad", label: "最大载荷(kN)" },
+      { prop: "minimumLoad", label: "最小载荷(kN)" },
+      { prop: "zeroScaleLoad", label: "零刻度载荷(kN)" },
+      { prop: "remark", label: "备注", wide: true },
+      { prop: "isDraft", label: "数据流程状态" },
+      { prop: "iwerk", label: "工厂编码" },
+      { prop: "roundNumber", label: "轮次编号" }
+    ]
+  }
+});
+
+function resolveComponentLibraryKey(componentType) {
+  const code = Number(componentType);
+  const keys = Object.keys(COMPONENT_LIBRARY_TYPES);
+  for (let i = 0; i < keys.length; i++) {
+    if (COMPONENT_LIBRARY_TYPES[keys[i]].indexOf(code) !== -1) return keys[i];
+  }
+  return "";
+}
 
 function resolveLofLayout(componentType) {
   if (componentType === null || componentType === undefined || componentType === "") {
@@ -1277,9 +1487,13 @@ export default {
       // 将慢响应及候选绑定到发起查询时的管道、材质和请求序号，防止跨管道回填。
       materialMatchRequestSeq: 0,
       materialMatchContext: null,
+      componentEditorVisible: false,
+      componentSaving: false,
+      componentEditForm: {},
+      componentDictionaryOptions: { schedule: [], pressure: [], phase: [] },
       detailRequestSeq: 0,
       uploadingImages: 0,
-      activeTab: "basic",
+      activeTab: "detail",
       detail: {},
       form: emptyForm(),
       privateAttrs: [{ name: "", value: "" }],
@@ -1362,6 +1576,26 @@ export default {
       else sections = getDefaultLofSections();
       if ([22, 23].indexOf(Number(this.form.componentType)) >= 0) sections = [];
       return sections.concat(componentLofSections(this.form.componentType));
+    },
+    componentLibraryKey() {
+      return resolveComponentLibraryKey(this.form && this.form.componentType);
+    },
+    componentLibrary() {
+      return this.componentLibraryKey ? DIRECTORY_COMPONENT_LIBRARIES[this.componentLibraryKey] : null;
+    },
+    componentLibraryFields() {
+      if (!this.componentLibrary) return [];
+      return (this.componentLibrary.fields || []).filter(field => field.prop !== "componentType");
+    },
+    componentLibraryEditableFields() {
+      if (!this.componentLibrary) return [];
+      const editableProps = this.componentLibrary.editableProps;
+      return this.componentLibraryFields.filter(field => editableProps
+        ? editableProps.indexOf(field.prop) >= 0
+        : !field.readonly);
+    },
+    isSupportComponent() {
+      return Number(this.form && this.form.componentType) === 20;
     },
     yesNoOptions() {
       return [
@@ -1541,6 +1775,120 @@ export default {
       if (item.options === "weldTypeLof") return this.weldTypeLofOptions;
       return [];
     },
+    formatComponentField(field) {
+      const value = this.form && this.form[field.prop];
+      if (value === null || value === undefined || value === "") return "";
+      const options = this.componentFieldOptions(field);
+      if (options.length) {
+        const option = options.find(item => String(item.value) === String(value));
+        if (option) return option.label;
+      }
+      return value;
+    },
+    componentFieldOptions(field) {
+      if (Array.isArray(field.options) && field.options.length) return field.options;
+      if (field.prop === "wallScheduleCode") return this.componentDictionaryOptions.schedule;
+      if (field.prop === "pressureBasisCode") return this.componentDictionaryOptions.pressure;
+      if (field.prop === "fluidPhaseCode") return this.componentDictionaryOptions.phase;
+      return [];
+    },
+    componentInputRule(field) {
+      return {
+        maxLength: field.maxLength || (field.numeric ? 32 : 255),
+        maxBytes: field.maxBytes,
+        kind: field.wide ? "multiline" : field.numeric ? "number" : "text"
+      };
+    },
+    async loadComponentDictionaries() {
+      const requests = [
+        ["schedule", "LOF_PIPE_SCHEDULE"],
+        ["pressure", "LOF_PRESSURE_BASIS"],
+        ["phase", "LOF_FLUID_PHASE"]
+      ];
+      await Promise.all(requests.map(async pair => {
+        try {
+          const response = await pipelineLibraryApi.dictionary(pair[1]);
+          const body = response && response.data;
+          this.componentDictionaryOptions[pair[0]] = this.flattenComponentDictionary(body && body.data || []);
+        } catch (error) {
+          this.componentDictionaryOptions[pair[0]] = [];
+        }
+      }));
+    },
+    flattenComponentDictionary(items) {
+      const result = [];
+      const visit = values => (values || []).forEach(item => {
+        if (item.itemValue !== null && item.itemValue !== undefined && /^\d+$/.test(String(item.itemValue))) {
+          result.push({ value: Number(item.itemValue), label: item.itemText || item.itemValue });
+        }
+        visit(item.children || item.childList || []);
+      });
+      visit(items);
+      return result;
+    },
+    async openComponentEditor() {
+      if (!this.componentLibraryEditableFields.length || this.componentSaving) return;
+      const values = this.detail.componentFields && this.detail.componentFields[this.componentLibraryKey] || {};
+      this.componentEditForm = {};
+      this.componentLibraryEditableFields.forEach(field => {
+        this.$set(this.componentEditForm, field.prop, this.normalizeText(values[field.prop]));
+      });
+      if (this.componentLibraryKey === "support" || this.componentLibraryKey === "pipeline") {
+        this.componentEditForm.id = values.id || "";
+      }
+      this.componentEditorVisible = true;
+      if (this.componentLibraryKey === "pipeline") await this.loadComponentDictionaries();
+    },
+    async saveComponentFields() {
+      if (this.componentSaving || !this.componentLibraryKey) return;
+      const nodeName = this.detail.nodeName || this.form.nodeName;
+      const payload = this.componentLibraryKey === "support"
+        ? { hangerNo: nodeName }
+        : { nodeName: nodeName };
+      if (this.componentLibraryKey === "support" || this.componentLibraryKey === "pipeline") {
+        payload.id = this.componentEditForm.id;
+      }
+      this.componentLibraryEditableFields.forEach(field => {
+        const value = this.componentEditForm[field.prop];
+        const numericOption = Array.isArray(field.options) && field.options.some(option => typeof option.value === "number");
+        if (value === "" || value === null || value === undefined) {
+          payload[field.prop] = null;
+        } else if (field.numeric || numericOption ||
+            ["wallScheduleCode", "pressureBasisCode", "fluidPhaseCode"].indexOf(field.prop) >= 0) {
+          payload[field.prop] = Number(value);
+        } else {
+          payload[field.prop] = value;
+        }
+      });
+      let request;
+      if (this.componentLibraryKey === "support") {
+        request = supportApi.saveModifyFupportApi(payload);
+      } else if (this.componentLibraryKey === "weld") {
+        request = weldInfoApi.update(payload);
+      } else if (this.componentLibraryKey === "pipeline") {
+        request = this.componentEditForm.id
+          ? pipelineLibraryApi.update(payload)
+          : pipelineLibraryApi.create(payload);
+      } else {
+        const config = COMPONENT_LIBRARIES[this.componentLibraryKey];
+        request = createComponentInfoApi(config.base, config.label).update(payload);
+      }
+      this.componentSaving = true;
+      try {
+        const response = await request;
+        const body = response && response.data;
+        if (!body || !this.isSuccessCode(body.code)) {
+          throw new Error(body && body.msg || "保存失败");
+        }
+        this.$message.success("保存成功");
+        this.componentEditorVisible = false;
+        await this.loadDetail();
+      } catch (error) {
+        this.$message.error((error && error.message) || "专属信息保存失败");
+      } finally {
+        this.componentSaving = false;
+      }
+    },
     normalizeText(val) {
       if (val === 0) return 0;
       if (val === null || val === undefined) return "";
@@ -1566,6 +1914,13 @@ export default {
       }
       const typeItem = getComponentTypeItem(detail.componentType);
       form.componentType = typeItem ? typeItem.code : "";
+      const libraryKey = resolveComponentLibraryKey(form.componentType);
+      const libraryValues = detail.componentFields && detail.componentFields[libraryKey];
+      if (libraryValues && typeof libraryValues === "object") {
+        Object.keys(libraryValues).forEach(key => {
+          form[key] = this.normalizeText(libraryValues[key]);
+        });
+      }
       if (form.functionLocation === "" || form.functionLocation == null) {
         form.functionLocation = this.normalizeText(
           detail.functionLocation || detail.locationNo || detail.locationName
@@ -1707,7 +2062,8 @@ export default {
         return;
       }
       this.loading = true;
-      this.activeTab = "basic";
+      this.activeTab = "detail";
+      this.componentEditorVisible = false;
       this.resetLocalState();
       return api
         .getResourceDirectoryDetail(directoryId)
@@ -1718,6 +2074,9 @@ export default {
           if (this.isSuccessCode(res && res.code)) {
             this.detail = res.data || {};
             this.fillForm(this.detail);
+            if (resolveComponentLibraryKey(this.form.componentType) === "pipeline") {
+              this.loadComponentDictionaries();
+            }
             this.privateAttrs = this.normalizeAttrs(
               this.detail.privateAttributes || this.detail.privateAttrs
             );
@@ -2401,6 +2760,17 @@ export default {
     color: #1f2329;
     background: #fff;
   }
+}
+.component-library-value {
+  display: block;
+  min-height: 32px;
+  padding: 7px 10px;
+  color: #1f2329;
+  background: #fff;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  line-height: 16px;
+  word-break: break-word;
 }
 .req {
   color: #ef4444;

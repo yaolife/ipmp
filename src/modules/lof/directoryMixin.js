@@ -57,12 +57,26 @@ export default {
       this.currentSegment = local;
       this.segmentDetailLoading = true;
       return api
-        .getResourceDirectoryDetail(id)
+        .getCalculationInputs(id)
         .then(res => {
           if (!isCurrent()) return null;
           this.segmentDetailLoading = false;
           if (this.isSuccessCode(res && res.code) && res.data) {
-            this.currentSegment = Object.assign({}, local || {}, res.data);
+            const resolved = res.data;
+            this.currentSegment = Object.assign({}, resolved.mainPipe || {}, {
+              id: String(resolved.segmentId || id),
+              nodeName: resolved.segmentNo || resolved.nodeName || (local && local.nodeName) || "",
+              segmentNo: resolved.segmentNo || "",
+              unitNo: resolved.unitNo,
+              systemCode: resolved.systemCode,
+              referencePipeName: resolved.referencePipeName,
+              spanLengthM: resolved.spanLengthM,
+              supportTypeCode: resolved.supportTypeCode,
+              supportTypeName: resolved.supportTypeName,
+              supportTypeValue: resolved.supportTypeValue,
+              components: resolved.components || [],
+              operatingCondition: resolved.operatingCondition || null
+            });
           }
           if (typeof this.onSegmentLoaded === "function") {
             this.onSegmentLoaded(this.currentSegment);

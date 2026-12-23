@@ -9,7 +9,7 @@
           <div class="card-body">
             <div class="form-row lof-form-row-4">
               <div class="form-group form-group-active-select">
-                <label>管段选择</label>
+                <label>跨距选择</label>
                 <lof-segment-select v-model="segmentId" :selected="currentSegment"
                   @selected="rememberSegmentOption" @change="onSegmentChange"></lof-segment-select>
               </div>
@@ -352,6 +352,9 @@ export default {
     },
     supportText() {
       const seg = this.currentSegment || {};
+      if (seg.supportTypeName || seg.supportTypeValue) {
+        return seg.supportTypeName || seg.supportTypeValue;
+      }
       const calculated = calculateSupportType(
         seg.spanReference != null ? seg.spanReference : seg.spanActual,
         seg.outerDiameter != null ? seg.outerDiameter : seg.od
@@ -598,12 +601,26 @@ export default {
       if (!id) return;
       this.segmentDetailLoading = true;
       api
-        .getResourceDirectoryDetail(id)
+        .getCalculationInputs(id)
         .then(res => {
           if (!isCurrent()) return;
           this.segmentDetailLoading = false;
           if (this.isSuccessCode(res && res.code) && res.data) {
-            this.currentSegment = Object.assign({}, this.currentSegment || {}, res.data);
+            const resolved = res.data;
+            this.currentSegment = Object.assign({}, resolved.mainPipe || {}, {
+              id: String(resolved.segmentId || id),
+              nodeName: resolved.segmentNo || "",
+              segmentNo: resolved.segmentNo || "",
+              unitNo: resolved.unitNo,
+              systemCode: resolved.systemCode,
+              referencePipeName: resolved.referencePipeName,
+              spanLengthM: resolved.spanLengthM,
+              supportTypeCode: resolved.supportTypeCode,
+              supportTypeName: resolved.supportTypeName,
+              supportTypeValue: resolved.supportTypeValue,
+              components: resolved.components || [],
+              operatingCondition: resolved.operatingCondition || null
+            });
           }
         })
         .catch(error => {

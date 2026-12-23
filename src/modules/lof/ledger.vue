@@ -126,11 +126,12 @@
                 <el-table-column label="分析状态" min-width="125" align="center" header-align="center">
                   <template slot-scope="scope">{{ analysisStatusText(scope.row.analysisStatus) }}</template>
                 </el-table-column>
-                <el-table-column label="操作" width="430" fixed="right" align="center" header-align="center">
+                <el-table-column label="操作" width="500" fixed="right" align="center" header-align="center">
                   <template slot-scope="scope">
                     <el-button type="text" size="mini" @click="openDetail(scope.row)">查看</el-button>
                     <el-button v-if="scope.row.directoryNodeId" type="text" size="mini" @click="openEdit(scope.row)">编辑参数</el-button>
                     <el-button type="text" size="mini" @click="openHistory(scope.row)">分析历史</el-button>
+                    <el-button type="text" size="mini" @click="openOperatingConditions(scope.row)">跨距工况</el-button>
                     <el-button type="text" size="mini" @click="goAssessment('qualitativeAssessment', scope.row)">定性评估</el-button>
                     <el-button type="text" size="mini" @click="goAssessment('quantitativeAssessment', scope.row)">定量评估</el-button>
                     <el-button type="text" size="mini" @click="goAssessment('vibrationCheck', scope.row)">振动校核</el-button>
@@ -163,12 +164,34 @@
       >
         <div class="ledger-drawer-body" v-loading="detailLoading">
           <template v-if="detail">
-            <div class="ledger-detail-grid">
-              <div v-for="item in detailItems" :key="item.label" class="ledger-detail-item">
-                <div class="ledger-detail-label">{{ item.label }}</div>
-                <div class="ledger-detail-value">{{ item.value }}</div>
+            <section v-for="section in detailSections" :key="section.title" class="ledger-detail-section">
+              <h3 class="ledger-detail-section-title">{{ section.title }}</h3>
+              <div class="ledger-detail-grid">
+                <div v-for="item in section.items" :key="item.label" class="ledger-detail-item">
+                  <div class="ledger-detail-label">{{ item.label }}</div>
+                  <div class="ledger-detail-value">{{ item.value }}</div>
+                </div>
               </div>
-            </div>
+            </section>
+            <section class="ledger-detail-section">
+              <h3 class="ledger-detail-section-title">经过的元件</h3>
+              <div v-if="!detailLoading && !detailComponents.length" class="ledger-empty-state">
+                暂未维护跨距元件关系
+              </div>
+              <div v-for="group in componentGroups" :key="group.key" class="ledger-component-group">
+                <h4 class="ledger-component-group-title">{{ group.title }}</h4>
+                <el-table :data="group.items" border stripe size="mini" max-height="280">
+                  <el-table-column prop="routeOrder" label="顺序" width="66" align="center"></el-table-column>
+                  <el-table-column prop="nodeName" label="元件名称" min-width="190" show-overflow-tooltip></el-table-column>
+                  <el-table-column label="流向段" width="100" align="center">
+                    <template slot-scope="scope">{{ scope.row.sectionNo || "跨距级" }}</template>
+                  </el-table-column>
+                  <el-table-column label="详细信息" min-width="260">
+                    <template slot-scope="scope">{{ componentSummary(scope.row, group.key) }}</template>
+                  </el-table-column>
+                </el-table>
+              </div>
+            </section>
             <div v-if="detail.missingFields" class="help-text mt-12 ledger-missing">
               缺失参数：{{ detail.missingFields }}
             </div>
@@ -259,6 +282,82 @@
           <el-button type="primary" :loading="saving" @click="saveEdit">保存</el-button>
         </span>
       </el-dialog>
+
+      <el-dialog
+        title="跨距工况信息"
+        :visible.sync="operatingConditionVisible"
+        width="1050px"
+        append-to-body
+        :close-on-click-modal="false"
+      >
+        <div class="ledger-condition-heading">
+          <span>{{ operatingConditionSpan ? operatingConditionSpan.segmentNo : "" }}</span>
+          <span v-if="operatingConditionSpan">{{ operatingConditionSpan.unitNo }}号机 / {{ operatingConditionSpan.systemCode }}</span>
+          <el-button size="mini" icon="el-icon-upload2" @click="openOperatingConditionImport">导入Excel</el-button>
+          <el-button size="mini" icon="el-icon-document" @click="downloadOperatingConditionTemplate">下载模板</el-button>
+          <el-button size="mini" icon="el-icon-download" @click="exportOperatingConditions">导出</el-button>
+          <el-button type="primary" size="mini" icon="el-icon-plus" @click="openOperatingConditionForm()">新增工况</el-button>
+        </div>
+        <el-table :data="operatingConditions" v-loading="operatingConditionLoading" border stripe size="small" max-height="460">
+          <el-table-column prop="operatingCondition" label="运行工况" min-width="150" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="operatingTemperatureC" label="温度（℃）" width="105" align="center"></el-table-column>
+          <el-table-column prop="operatingPressureMpa" label="压力（MPa）" width="110" align="center"></el-table-column>
+          <el-table-column prop="massFlowKgS" label="质量流量（kg/s）" width="135" align="center"></el-table-column>
+          <el-table-column prop="gasMolecularWeightGMol" label="气体分子量（g/mol）" width="155" align="center"></el-table-column>
+          <el-table-column prop="mediumType" label="介质类型（自动）" width="135" align="center"></el-table-column>
+          <el-table-column prop="mediumDensityKgM3" label="密度（kg/m³，自动）" width="150" align="center"></el-table-column>
+          <el-table-column prop="operatingVelocityMS" label="流速（m/s，自动）" width="135" align="center"></el-table-column>
+          <el-table-column prop="fluidKineticEnergy" label="流体动能ρv²（自动）" width="160" align="center"></el-table-column>
+          <el-table-column prop="dynamicViscosityPaS" label="动力粘度（Pa·s）" width="140" align="center"></el-table-column>
+          <el-table-column prop="maxFluidKineticEnergy" label="工艺流体最大动能（自动）" width="175" align="center"></el-table-column>
+          <el-table-column prop="historicalVibrationFeedback" label="历史振动反馈" min-width="180" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="specificHeatRatio" label="比热容γ（自动）" width="135" align="center"></el-table-column>
+          <el-table-column prop="fluidBulkModulusPa" label="流体体积模量（Pa，自动）" width="175" align="center"></el-table-column>
+          <el-table-column label="操作" width="110" fixed="right" align="center">
+            <template slot-scope="scope">
+              <el-button type="text" size="mini" @click="openOperatingConditionForm(scope.row)">编辑</el-button>
+              <el-button type="text" size="mini" class="cud-common-operate-delete" @click="removeOperatingCondition(scope.row)">删除</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+        <div v-if="!operatingConditionLoading && !operatingConditions.length" class="ledger-empty-state">
+          该跨距还没有工况记录
+        </div>
+      </el-dialog>
+      <input ref="operatingConditionFile" type="file" accept=".xls,.xlsx" hidden @change="importOperatingConditions">
+
+      <el-dialog
+        :title="operatingConditionForm.id ? '编辑跨距工况' : '新增跨距工况'"
+        :visible.sync="operatingConditionFormVisible"
+        width="680px"
+        append-to-body
+        :close-on-click-modal="false"
+      >
+        <el-form :model="operatingConditionForm" label-width="145px" size="small">
+          <el-form-item label="运行工况">
+            <el-select v-model="operatingConditionForm.conditionValues" multiple filterable allow-create default-first-option clearable style="width:100%">
+              <el-option v-for="item in operatingConditionOptions" :key="item" :label="item" :value="item"></el-option>
+            </el-select>
+          </el-form-item>
+          <el-form-item label="运行温度（℃）">
+            <el-input v-model="operatingConditionForm.operatingTemperatureC" v-input-check="{ maxLength: 32, kind: 'number' }" maxlength="32"></el-input>
+          </el-form-item>
+          <el-form-item label="运行压力（MPa）">
+            <el-input v-model="operatingConditionForm.operatingPressureMpa" v-input-check="{ maxLength: 32, kind: 'number' }" maxlength="32"></el-input>
+          </el-form-item>
+          <el-form-item label="质量流量（kg/s）">
+            <el-input v-model="operatingConditionForm.massFlowKgS" v-input-check="{ maxLength: 32, kind: 'number' }" maxlength="32"></el-input>
+          </el-form-item>
+          <el-form-item label="气体分子量（g/mol）">
+            <el-input v-model="operatingConditionForm.gasMolecularWeightGMol" v-input-check="{ maxLength: 32, kind: 'number' }" maxlength="32"></el-input>
+          </el-form-item>
+          <el-alert title="介质物性和计算结果由系统带出或计算，保存时不可手动修改。" type="info" :closable="false" show-icon></el-alert>
+        </el-form>
+        <span slot="footer">
+          <el-button size="small" @click="operatingConditionFormVisible = false">取消</el-button>
+          <el-button size="small" type="primary" :loading="operatingConditionSaving" @click="saveOperatingCondition">保存</el-button>
+        </span>
+      </el-dialog>
     </div>
   </div>
 </template>
@@ -267,6 +366,7 @@
 import draftsApi from "@/modules/drafts/api";
 import api from "./api";
 import { isSuccessCode, unwrapList } from "./utils";
+import { saveAs } from "file-saver";
 import "./lof.css";
 
 function emptyEditForm() {
@@ -322,12 +422,21 @@ export default {
       detailVisible: false,
       detailLoading: false,
       detail: null,
+      detailComponents: [],
       historyVisible: false,
       historyLoading: false,
       history: { tm01: [], tm02: [], tm05: [] },
       editVisible: false,
       saving: false,
       editForm: emptyEditForm(),
+      operatingConditionVisible: false,
+      operatingConditionLoading: false,
+      operatingConditionSpan: null,
+      operatingConditions: [],
+      operatingConditionFormVisible: false,
+      operatingConditionSaving: false,
+      operatingConditionForm: {},
+      operatingConditionOptions: ["正常运行", "特殊瞬态", "B-105%"],
       booleanFields: [
         { key: "hasThrottlingElement", label: "含节流件" },
         { key: "isChokedFlow", label: "阻塞/音速流" },
@@ -341,31 +450,63 @@ export default {
     };
   },
   computed: {
-    detailItems() {
+    detailSections() {
       const row = this.detail || {};
+      const componentCount = this.detailComponents.length;
       return [
-        { label: "跨距编号", value: row.segmentNo || this.kksText(row) },
-        { label: "机组", value: row.unitNo == null ? "-" : row.unitNo },
-        { label: "系统", value: row.systemCode || "-" },
-        { label: "参考管线", value: row.referencePipeName || row.pipelineName || "-" },
-        { label: "起止支撑", value: this.supportRange(row) },
-        { label: "工作介质", value: row.workingMedium || "-" },
-        { label: "介质类型", value: this.mediumTypeText(row.mediumType) },
-        { label: "有效支撑跨距", value: this.unitText(row.spanLengthM || row.spanReference, "m") },
-        { label: "典型固有频率", value: this.frequencyText(row) },
-        { label: "外径", value: this.unitText(row.outerDiameter, "mm") },
-        { label: "壁厚", value: this.unitText(row.wallThickness, "mm") },
-        { label: "运行压力", value: this.unitText(row.operatingPressure, "MPa") },
-        { label: "运行温度", value: this.unitText(row.operatingTemperature, "℃") },
-        { label: "介质密度", value: this.unitText(row.fluidDensity, "kg/m³") },
-        { label: "最大流速", value: this.unitText(row.maxVelocity, "m/s") },
-        { label: "质量流量", value: this.unitText(row.massFlow, "kg/s") },
-        { label: "支撑类型", value: row.supportType || "-" },
-        { label: "一阶固有频率", value: this.unitText(row.naturalFrequency, "Hz") },
-        { label: "Main_LOF", value: this.numberText(row.mainLof, 4) },
-        { label: "风险等级", value: this.riskMeta(row.riskLevel).text },
-        { label: "分析状态", value: this.analysisStatusText(row.analysisStatus) }
+        {
+          title: "基础信息",
+          items: [
+            { label: "跨距编号", value: row.segmentNo || this.kksText(row) },
+            { label: "机组", value: row.unitNo == null ? "-" : row.unitNo },
+            { label: "系统", value: row.systemCode || "-" },
+            { label: "起止支撑", value: this.supportRange(row) },
+            { label: "有效支撑跨距", value: this.unitText(row.spanLengthM || row.spanReference, "m") },
+            { label: "支撑类型", value: row.supportType || "-" },
+            { label: "典型固有频率", value: this.frequencyText(row) }
+          ]
+        },
+        {
+          title: "管道信息",
+          items: [
+            { label: "参考管线", value: row.referencePipeName || row.pipelineName || "-" },
+            { label: "工作介质", value: row.workingMedium || "-" },
+            { label: "介质类型", value: this.mediumTypeText(row.mediumType) },
+            { label: "外径", value: this.unitText(row.outerDiameter, "mm") },
+            { label: "壁厚", value: this.unitText(row.wallThickness, "mm") },
+            { label: "运行压力", value: this.unitText(row.operatingPressure, "MPa") },
+            { label: "运行温度", value: this.unitText(row.operatingTemperature, "℃") },
+            { label: "介质密度", value: this.unitText(row.fluidDensity, "kg/m³") },
+            { label: "最大流速", value: this.unitText(row.maxVelocity, "m/s") },
+            { label: "质量流量", value: this.unitText(row.massFlow, "kg/s") },
+            { label: "一阶固有频率", value: this.unitText(row.naturalFrequency, "Hz") }
+          ]
+        },
+        {
+          title: "分析信息",
+          items: [
+            { label: "Main_LOF", value: this.numberText(row.mainLof, 4) },
+            { label: "风险等级", value: this.riskMeta(row.riskLevel).text },
+            { label: "分析状态", value: this.analysisStatusText(row.analysisStatus) },
+            { label: "沿程元件数量", value: componentCount }
+          ]
+        }
       ];
+    },
+    componentGroups() {
+      const groups = {};
+      (this.detailComponents || []).forEach((item, index) => {
+        const type = Number(item.componentType);
+        const key = type === 20 ? "support" : type === 0 ? "pipe" :
+          [1, 2, 3].indexOf(type) >= 0 ? "fittings" : type === 4 ? "weld" :
+          [5, 6, 7, 8, 9, 10, 24].indexOf(type) >= 0 ? "valve" : type === 11 ? "orifice" :
+          type === 13 || type === 26 ? "equipment" : [22, 23].indexOf(type) >= 0 ? "branch" : "other";
+        if (!groups[key]) groups[key] = { key, title: this.componentGroupTitle(key), items: [] };
+        groups[key].items.push(Object.assign({ routeOrder: item.routeOrder == null ? index + 1 : item.routeOrder }, item));
+      });
+      return ["support", "pipe", "fittings", "valve", "orifice", "equipment", "branch", "weld", "other"]
+        .filter(key => groups[key])
+        .map(key => groups[key]);
     }
   },
   created() {
@@ -425,6 +566,104 @@ export default {
     onSelectionChange(rows) {
       this.selectedRows = rows || [];
     },
+    openOperatingConditions(row) {
+      this.operatingConditionSpan = row;
+      this.operatingConditionVisible = true;
+      this.loadOperatingConditions();
+    },
+    loadOperatingConditions() {
+      if (!this.operatingConditionSpan) return Promise.resolve();
+      this.operatingConditionLoading = true;
+      return api.getLofOperatingConditions(this.operatingConditionSpan.id).then(res => {
+        if (!this.isSuccessCode(res && res.code)) {
+          this.$message.error((res && res.msg) || "跨距工况加载失败");
+          return;
+        }
+        const data = res.data || [];
+        this.operatingConditions = Array.isArray(data) ? data : (data.records || []);
+      }).catch(error => {
+        this.$message.error(this.errorMessage(error, "跨距工况加载失败"));
+      }).finally(() => {
+        this.operatingConditionLoading = false;
+      });
+    },
+    openOperatingConditionForm(row) {
+      this.operatingConditionForm = row
+        ? Object.assign({}, row, { conditionValues: (row.operatingCondition || "").split(",").filter(Boolean) })
+        : { basicInfoId: this.operatingConditionSpan.id, conditionValues: [], operatingTemperatureC: null, operatingPressureMpa: null, massFlowKgS: null, gasMolecularWeightGMol: null };
+      this.operatingConditionFormVisible = true;
+    },
+    saveOperatingCondition() {
+      const form = this.operatingConditionForm;
+      const payload = Object.assign({}, form, { operatingCondition: (form.conditionValues || []).join(",") });
+      delete payload.conditionValues;
+      this.operatingConditionSaving = true;
+      const request = form.id ? api.updateLofOperatingCondition(payload) : api.createLofOperatingCondition(payload);
+      request.then(res => {
+        if (!this.isSuccessCode(res && res.code)) {
+          this.$message.error((res && res.msg) || "工况保存失败");
+          return;
+        }
+        this.operatingConditionFormVisible = false;
+        this.$message.success("工况保存成功");
+        this.loadOperatingConditions();
+      }).catch(error => {
+        this.$message.error(this.errorMessage(error, "工况保存失败"));
+      }).finally(() => {
+        this.operatingConditionSaving = false;
+      });
+    },
+    removeOperatingCondition(row) {
+      this.$confirm("确定删除这条跨距工况记录吗？", "提示", { type: "warning" }).then(() => {
+        return api.deleteLofOperatingConditions({ ids: [row.id] });
+      }).then(res => {
+        if (!this.isSuccessCode(res && res.code)) {
+          this.$message.error((res && res.msg) || "工况删除失败");
+          return;
+        }
+        this.$message.success("工况记录已删除");
+        this.loadOperatingConditions();
+      }).catch(error => {
+        if (error !== "cancel") this.$message.error(this.errorMessage(error, "工况删除失败"));
+      });
+    },
+    openOperatingConditionImport() {
+      if (this.$refs.operatingConditionFile) this.$refs.operatingConditionFile.value = "";
+      this.$refs.operatingConditionFile.click();
+    },
+    importOperatingConditions(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const formData = new FormData();
+      formData.append("file", file);
+      this.operatingConditionLoading = true;
+      api.importLofOperatingConditions(formData).then(res => {
+        if (!this.isSuccessCode(res && res.code)) {
+          this.$message.error((res && res.msg) || "工况导入失败");
+          return;
+        }
+        const result = res.data || {};
+        const unmatched = result.unmatchedSegments || [];
+        this.$alert(`新增 ${result.successCount || 0} 条工况记录。${unmatched.length ? `未匹配跨距：${unmatched.join("、")}` : "所有跨距均已匹配。"}`, "导入结果", { type: unmatched.length ? "warning" : "success" });
+        this.loadOperatingConditions();
+      }).catch(error => {
+        this.$message.error(this.errorMessage(error, "工况导入失败"));
+      }).finally(() => {
+        this.operatingConditionLoading = false;
+        event.target.value = "";
+      });
+    },
+    exportOperatingConditions() {
+      if (!this.operatingConditionSpan) return;
+      api.exportLofOperatingConditions({ basicInfoId: this.operatingConditionSpan.id })
+        .then(res => saveAs(res.data, `${this.operatingConditionSpan.segmentNo || "跨距"}_LOF工况信息.xlsx`))
+        .catch(error => this.$message.error(this.errorMessage(error, "工况导出失败")));
+    },
+    downloadOperatingConditionTemplate() {
+      api.downloadLofOperatingConditionTemplate()
+        .then(res => saveAs(res.data, "LOF工况信息导入模板.xlsx"))
+        .catch(error => this.$message.error(this.errorMessage(error, "工况模板下载失败")));
+    },
     resetSearch() {
       this.query.keyword = "";
       this.query.riskLevel = null;
@@ -442,19 +681,67 @@ export default {
       this.detailVisible = true;
       this.detailLoading = true;
       this.detail = Object.assign({}, row);
-      if (!row.directoryNodeId) {
-        this.detailLoading = false;
-        return;
+      this.detailComponents = [];
+      const requests = [api.getLedgerComponents(row.id)];
+      if (row.directoryNodeId) {
+        requests.push(draftsApi.getResourceDirectoryDetail(row.directoryNodeId));
       }
-      draftsApi.getResourceDirectoryDetail(row.directoryNodeId).then(res => {
+      Promise.all(requests).then(results => {
         this.detailLoading = false;
-        if (this.isSuccessCode(res && res.code) && res.data) {
-          this.detail = Object.assign({}, row, res.data);
+        const componentResponse = results[0];
+        if (this.isSuccessCode(componentResponse && componentResponse.code)) {
+          this.detailComponents = Array.isArray(componentResponse.data) ? componentResponse.data : [];
+        } else if (componentResponse && componentResponse.code !== 400) {
+          this.$message.error((componentResponse && componentResponse.msg) || "跨距元件加载失败");
+        }
+        if (row.directoryNodeId) {
+          const detailResponse = results[1];
+          if (this.isSuccessCode(detailResponse && detailResponse.code) && detailResponse.data) {
+            this.detail = Object.assign({}, row, detailResponse.data);
+          }
         }
       }).catch(error => {
         this.detailLoading = false;
         this.$message.error(this.errorMessage(error, "管段详情加载失败"));
       });
+    },
+    componentGroupTitle(key) {
+      return {
+        support: "支吊架",
+        pipe: "管道",
+        fittings: "管件",
+        valve: "阀门",
+        orifice: "孔板",
+        equipment: "设备与热电偶套管",
+        branch: "小支管",
+        weld: "焊缝与不连续点",
+        other: "其他元件"
+      }[key] || "其他元件";
+    },
+    componentSummary(item, groupKey) {
+      const groups = item.componentFields || {};
+      const values = groups[groupKey] || (groupKey === "pipe" ? groups.pipeline :
+        groupKey === "fittings" ? groups.pipeline : groupKey === "equipment" ? groups.equipment :
+        groupKey === "branch" ? groups.smallBranch : groups[groupKey]) || {};
+      const fields = groupKey === "support"
+        ? [["supportHangerClassification", "分类"], ["hangerType", "类型"], ["isEffectiveSupport", "有效支撑"]]
+        : groupKey === "pipe"
+          ? [["outerDiameterMm", "外径(mm)"], ["wallThicknessMm", "壁厚(mm)"], ["materialGrade", "材料牌号"]]
+          : groupKey === "valve"
+            ? [["valveType", "类型"], ["nominalDiameter", "公称通径(mm)"], ["upstreamPipeLengthM", "上游长度(m)"]]
+            : groupKey === "orifice"
+              ? [["orificeCode", "孔板编码"], ["orificeName", "名称"], ["soundName", "声源"]]
+              : groupKey === "equipment"
+                ? [["deviceType", "设备类型"], ["thermowellType", "套管类型"], ["thermowellMaterialType", "套管材料"]]
+                : groupKey === "branch"
+                  ? [["sbcCode", "支管编号"], ["sbcOuterDiameter", "外径(mm)"], ["sbcLength", "长度(m)"]]
+                  : groupKey === "weld"
+                    ? [["weldCode", "焊缝编码"], ["discontinuityName", "不连续点"], ["weldType", "类型"]]
+                    : [];
+      return fields.map(field => {
+        const value = values[field[0]];
+        return value === null || value === undefined || value === "" ? "" : field[1] + "：" + value;
+      }).filter(Boolean).join("；") || item.pipelineName || "";
     },
     openEdit(row) {
       this.editVisible = true;
@@ -668,6 +955,17 @@ export default {
 </script>
 
 <style scoped>
+.ledger-condition-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.ledger-condition-heading .el-button {
+  margin-left: auto;
+}
+
 .lof-ledger {
   height: calc(100vh - 90px);
   min-height: 560px;
@@ -769,6 +1067,40 @@ export default {
 
 .ledger-drawer-body {
   padding: 0 20px 24px;
+}
+
+.ledger-detail-section + .ledger-detail-section {
+  margin-top: 20px;
+}
+
+.ledger-detail-section-title,
+.ledger-component-group-title {
+  margin: 0 0 10px;
+  color: #26384a;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ledger-component-group + .ledger-component-group {
+  margin-top: 14px;
+}
+
+.ledger-empty-state {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  border: 1px dashed #d9e0e8;
+  border-radius: 6px;
+  color: #8a96a3;
+  font-size: 13px;
+  background: #fafbfd;
+}
+
+.ledger-component-group-title {
+  font-size: 13px;
+  color: #536579;
 }
 
 .ledger-detail-grid {

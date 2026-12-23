@@ -22,7 +22,6 @@ import vibrationFailureRecords from "@/modules/dataLibrary/vibrationFailureRecor
 import weldInfoLibrary from "@/modules/dataLibrary/weldInfoLibrary.vue";
 import componentInfoLibrary from "@/modules/dataLibrary/componentInfoLibrary.vue";
 import isometricDrawingInfoLibrary from "@/modules/dataLibrary/isometricDrawingInfoLibrary.vue";
-import lofOperatingConditionLibrary from "@/modules/dataLibrary/lofOperatingConditionLibrary.vue";
 // 系统管理
 import logManage from "@/modules/logManage/logManage.vue";
 import apiManage from "@/modules/system/apiManage/apiManage.vue";
@@ -256,12 +255,6 @@ const _router = new Router({
           name: "运行工况库",
           component: pipelineDataLibrary,
           meta: { menuCode: "dataOperatingConditionLibrary", libraryType: "operating" }
-        },
-        {
-          path: "/data/lofOperatingConditions",
-          name: "LOF工况信息",
-          component: lofOperatingConditionLibrary,
-          meta: { menuCode: "lofOperatingConditionLibrary" }
         },
         {
           path: "/pipeStressAnalysis",

@@ -37,7 +37,6 @@ export default {
       treeBlockHeight: 0,
       tableBlockHeight: 0,
       tableData: [],
-      childrenAll: [],
       listFromChildren: false,
       queryFields: [
         {
@@ -48,15 +47,6 @@ export default {
           type: "input",
           display: true,
           order: 1
-        },
-        {
-          name: "responsiblePerson",
-          label: "",
-          labelKey: "lang.pipe_owner",
-          value: "",
-          type: "input",
-          display: true,
-          order: 2
         }
       ],
       current: 1,
@@ -315,52 +305,51 @@ export default {
         })
         .catch(() => resolve([]));
     },
-    getNodeLevel(data) {
-      if (!data) return -1;
-      const level = Number(data.levelNo);
-      return Number.isNaN(level) ? -1 : level;
-    },
     onTreeNodeClick(data) {
       this.currentNode = data;
       this.current = 1;
-      if (this.getNodeLevel(data) === 5) {
-        this.openDirectoryDetail(data.id);
-        return;
-      }
       this.loadChildrenToTable(data);
     },
     loadChildrenToTable(node) {
       if (!node || !node.id) return;
+      const requestId = (this._listRequestId || 0) + 1;
+      this._listRequestId = requestId;
       this.loading = true;
       this.listFromChildren = true;
+      const queryForm = this.$refs.queryForm
+        ? this.$refs.queryForm.getQueryForm()
+        : {};
+      const params = {
+        directoryId: node.id,
+        current: this.current,
+        size: this.size
+      };
+      const keyword = (queryForm.keyword || "").trim();
+      if (keyword) params.keyword = keyword;
       api
-        .getResourceDirectoryChildren(node.id)
+        .pageResourceDirectoryPipelines(params)
         .then(res => {
+          if (requestId !== this._listRequestId) return;
           this.loading = false;
-          if (this.isSuccessCode(res && res.code)) {
-            const raw = res.data;
-            const children = Array.isArray(raw)
-              ? raw
-              : raw && Array.isArray(raw.records)
-                ? raw.records
-                : [];
-            this.childrenAll = children;
-            this.applyChildrenList();
-          } else {
-            this.childrenAll = [];
+          if (!this.isSuccessCode(res && res.code)) {
             this.tableData = [];
             this.total = 0;
             this.$message.error((res && res.msg) || this.$t("cm.fail"));
+            return;
           }
-          this.$nextTick(() => {
-            this.initMaxHeight();
-          });
+          const page = res.data || {};
+          const records = Array.isArray(page.records) ? page.records : [];
+          this.tableData = records.map(item => this.mapDirectoryRow(item));
+          this.total = Number(page.total) || 0;
+          this.$nextTick(() => this.initMaxHeight());
         })
-        .catch(() => {
+        .catch(err => {
+          if (requestId !== this._listRequestId) return;
           this.loading = false;
-          this.childrenAll = [];
           this.tableData = [];
           this.total = 0;
+          this.$message.error((err && err.msg) || this.$t("cm.fail"));
+          this.$nextTick(() => this.initMaxHeight());
         });
     },
     mapDirectoryRow(item) {
@@ -376,48 +365,6 @@ export default {
     formatComponentType(row, column, cellValue) {
       return getComponentTypeLabel(cellValue, this.$t.bind(this));
     },
-    applyChildrenList() {
-      const queryForm = this.$refs.queryForm
-        ? this.$refs.queryForm.getQueryForm()
-        : {};
-      const keyword = (queryForm.keyword || "").trim().toLowerCase();
-      const person = (queryForm.responsiblePerson || "").trim().toLowerCase();
-      let list = this.childrenAll.map(item => this.mapDirectoryRow(item));
-      if (keyword) {
-        list = list.filter(item => {
-          const text = [
-            item.nodeName,
-            item.name,
-            item.pipelineNo,
-            item.pipelineName,
-            item.specCode,
-            getComponentTypeLabel(item.componentType, this.$t.bind(this))
-          ]
-            .join(" ")
-            .toLowerCase();
-          return text.indexOf(keyword) !== -1;
-        });
-      }
-      if (person) {
-        list = list.filter(item =>
-          (item.responsiblePerson || "").toLowerCase().indexOf(person) !== -1
-        );
-      }
-      list.sort((left, right) =>
-        String(right.nodeName || "").localeCompare(
-          String(left.nodeName || ""),
-          "zh-CN",
-          { numeric: true, sensitivity: "base" }
-        )
-      );
-      this.total = list.length;
-      const maxPage = Math.max(1, Math.ceil(this.total / this.size) || 1);
-      if (this.current > maxPage) {
-        this.current = maxPage;
-      }
-      const start = (this.current - 1) * this.size;
-      this.tableData = list.slice(start, start + this.size);
-    },
     handleSelectionChange(val) {
       this.multipleSelection = val;
     },
@@ -430,23 +377,6 @@ export default {
       this.current = current;
       this.getList();
     },
-    getQueryParams() {
-      const queryForm = this.$refs.queryForm
-        ? this.$refs.queryForm.getQueryForm()
-        : {};
-      const params = {
-        current: this.current,
-        size: this.size
-      };
-      if (this.currentNode && this.currentNode.id) {
-        params.directoryId = this.currentNode.id;
-      }
-      const keyword = (queryForm.keyword || "").trim();
-      const responsiblePerson = (queryForm.responsiblePerson || "").trim();
-      if (keyword) params.keyword = keyword;
-      if (responsiblePerson) params.responsiblePerson = responsiblePerson;
-      return params;
-    },
     search() {
       this.current = 1;
       this.getList();
@@ -455,7 +385,6 @@ export default {
       this.currentNode = null;
       this.current = 1;
       this.listFromChildren = false;
-      this.childrenAll = [];
       this.$nextTick(() => {
         if (this.$refs.resourceTree) {
           this.$refs.resourceTree.setCurrentKey(null);
@@ -464,8 +393,9 @@ export default {
       });
     },
     clearTable() {
+      this._listRequestId = (this._listRequestId || 0) + 1;
+      this.loading = false;
       this.listFromChildren = false;
-      this.childrenAll = [];
       this.tableData = [];
       this.total = 0;
       this.$nextTick(() => {
@@ -473,18 +403,7 @@ export default {
       });
     },
     getList() {
-      if (this.listFromChildren) {
-        this.applyChildrenList();
-        this.$nextTick(() => {
-          this.initMaxHeight();
-        });
-        return;
-      }
-      if (
-        this.currentNode &&
-        this.currentNode.id &&
-        this.getNodeLevel(this.currentNode) !== 5
-      ) {
+      if (this.currentNode && this.currentNode.id) {
         this.loadChildrenToTable(this.currentNode);
         return;
       }
@@ -647,7 +566,6 @@ export default {
             );
             this.current = 1;
             this.listFromChildren = false;
-            this.childrenAll = [];
             this.getList();
           } else {
             this.$message.error((res && res.msg) || this.$t("cm.fail"));

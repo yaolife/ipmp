@@ -9,7 +9,7 @@
           <div class="card-body">
             <div class="form-row form-row-3">
               <div class="form-group">
-                <label>管段选择</label>
+                <label>跨距选择</label>
                 <lof-segment-select v-model="segmentId" :selected="currentSegment"
                   @selected="rememberSegmentOption" @change="onSegmentChange"></lof-segment-select>
               </div>
@@ -79,15 +79,15 @@
               <div class="form-row form-row-equal-4">
                 <div class="form-group">
                   <label>外径 OD (mm)</label>
-                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="params.od" @input="scheduleRecalc" maxlength="32">
+                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="params.od" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>壁厚 Thickness (mm)</label>
-                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="params.thickness" @input="scheduleRecalc" maxlength="32">
+                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="params.thickness" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>跨距 Span (m)</label>
-                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="params.span" @input="scheduleRecalc" maxlength="32">
+                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="params.span" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>支撑类型</label>
@@ -97,7 +97,7 @@
               <div class="form-row form-row-equal-4">
                 <div class="form-group">
                   <label>一阶固有频率 fn (Hz)</label>
-                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="params.fn" @input="scheduleRecalc" maxlength="32">
+                  <input :disabled="params.frequencyRange != null" v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="params.fn" @input="scheduleRecalc" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>X 计算值</label>
@@ -114,37 +114,37 @@
               <div class="form-row form-row-equal-4">
                 <div class="form-group">
                   <label>压力 P (MPa)</label>
-                  <input :disabled="isSmallBranch" v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.001" v-model.number="hfa.P" @input="scheduleRecalc" maxlength="32">
+                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.001" v-model.number="hfa.P" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>温度 TP (℃)</label>
-                  <input :disabled="isSmallBranch" v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="hfa.TP" @input="scheduleRecalc" maxlength="32">
+                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="hfa.TP" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>声速 c (m/s)</label>
-                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="hfa.c" @input="scheduleRecalc" maxlength="32">
+                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="hfa.c" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>分子量 Mw</label>
-                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="hfa.Mw" @input="scheduleRecalc" maxlength="32">
+                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="hfa.Mw" maxlength="32">
                 </div>
               </div>
               <div class="form-row form-row-equal-4">
                 <div class="form-group">
                   <label>主管外径 Dext (mm)</label>
-                  <input :disabled="isSmallBranch" v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="hfa.Dext" @input="scheduleRecalc" maxlength="32">
+                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="hfa.Dext" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>主管壁厚 T (mm)</label>
-                  <input :disabled="isSmallBranch" v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="hfa.T" @input="scheduleRecalc" maxlength="32">
+                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="hfa.T" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>质量流量 Q (kg/s)</label>
-                  <input :disabled="isSmallBranch" v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="hfa.Q" @input="scheduleRecalc" maxlength="32">
+                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="hfa.Q" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>流体密度 ρ (kg/m³)</label>
-                  <input :disabled="isSmallBranch" v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="hfa.rho" @input="scheduleRecalc" maxlength="32">
+                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="hfa.rho" maxlength="32">
                 </div>
               </div>
               <div class="form-row form-row-2 hfa-count-row">
@@ -947,7 +947,8 @@ export default {
   },
   computed: {
     isSmallBranch() {
-      return this.currentSegment && [22, 23].indexOf(Number(this.currentSegment.componentType)) >= 0;
+      return !!(this.currentSegment && Array.isArray(this.currentSegment.components)
+        && this.currentSegment.components.some(item => [22, 23].indexOf(Number(item.componentType)) >= 0));
     },
     xValue() {
       const outerDiameter = num(this.params.od);
@@ -1011,9 +1012,7 @@ export default {
       this.params.od = pickNum(detail.outerDiameter, null);
       this.params.thickness = pickNum(detail.wallThickness, null);
       this.params.span = pickNum(detail.spanReference, null);
-      const supportNames = ["刚性", "中刚", "中等", "柔性"];
-      this.params.supportOverride = detail.supportTypeCode == null
-        ? (detail.supportType || "") : (supportNames[Number(detail.supportTypeCode)] || "");
+      this.params.supportOverride = detail.supportTypeValue || detail.supportType || "";
       this.refreshSupportType();
       this.params.fn = pickNum(detail.naturalFrequency, null);
       this.params.rho = pickNum(detail.fluidDensity, null);
@@ -1047,25 +1046,29 @@ export default {
     /** 只刷新移入详情的只读输入，保留当前其他机制配置；新评估不能沿用历史维护值。 */
     applyMaintainedSpecialFields(detail) {
       detail = detail || {};
-      if ([22, 23].indexOf(Number(detail.componentType)) >= 0) {
-        this.hfa.P = pickNum(detail.operatingPressure, null);
-        this.hfa.TP = pickNum(detail.operatingTemperature, null);
-        this.hfa.Dext = pickNum(detail.parentOuterDiameter, null);
-        this.hfa.T = pickNum(detail.parentWallThickness, null);
-        this.hfa.Q = detail.sbcMassFlow == null ? null : Number(detail.sbcMassFlow) / 3600;
-        this.hfa.rho = pickNum(detail.fluidDensity, null);
+      const components = Array.isArray(detail.components) ? detail.components : [];
+      const branch = components.find(item => [22, 23].indexOf(Number(item.componentType)) >= 0)
+        || ([22, 23].indexOf(Number(detail.componentType)) >= 0 ? detail : null);
+      if (branch) {
+        this.hfa.P = pickNum(branch.operatingPressure, null);
+        this.hfa.TP = pickNum(branch.operatingTemperature, null);
+        this.hfa.Dext = pickNum(branch.parentOuterDiameter, null);
+        this.hfa.T = pickNum(branch.parentWallThickness, null);
+        this.hfa.Q = branch.sbcMassFlow == null ? null : Number(branch.sbcMassFlow) / 3600;
+        this.hfa.rho = pickNum(branch.fluidDensity, null);
         if (this.hfa.discontinuities.length) {
-          this.hfa.discontinuities[0].branchOuterDiameter = pickNum(detail.sbcDiscontinuityDiameter, null);
-          this.hfa.discontinuities[0].branchThickness = pickNum(detail.sbcDiscontinuityThickness, null);
+          this.hfa.discontinuities[0].branchOuterDiameter = pickNum(branch.sbcDiscontinuityDiameter, null);
+          this.hfa.discontinuities[0].branchThickness = pickNum(branch.sbcDiscontinuityThickness, null);
         }
-        this.other.deadBranch.branchDiameter = Number(detail.sbcClosed) === 1 ? pickNum(detail.sbcOuterDiameter, null) : null;
-        this.other.deadBranch.branchLength = Number(detail.sbcClosed) === 1 ? pickNum(detail.sbcLength, null) : null;
+        this.other.deadBranch.branchDiameter = Number(branch.sbcClosed) === 1 ? pickNum(branch.sbcOuterDiameter, null) : null;
+        this.other.deadBranch.branchLength = Number(branch.sbcClosed) === 1 ? pickNum(branch.sbcLength, null) : null;
       }
-      const branch = detailSbc(detail);
-      this.sbc = Object.assign(defaultSbc(), branch, {
-        od: branch.outerDiameter, l: branch.cantileverLength, mainOd: branch.mainOuterDiameter
+      const sbcValues = detailSbc(branch || detail);
+      this.sbc = Object.assign(defaultSbc(), sbcValues, {
+        od: sbcValues.outerDiameter, l: sbcValues.cantileverLength, mainOd: sbcValues.mainOuterDiameter
       });
-      const tube = detailThermowell(detail);
+      const thermowell = components.find(item => Number(item.componentType) === 13) || detail;
+      const tube = detailThermowell(thermowell);
       this.thermo = {
         P: tube.pressure, TP: tube.temperature, Dext: tube.outerDiameter, T: tube.thickness,
         Sch: tube.schedule, reinforcement: tube.reinforcement || "", rhoF: tube.fluidDensity,

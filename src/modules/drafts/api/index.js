@@ -81,6 +81,11 @@ export default {
             apiTitle: '查询资源目录子节点'
         }).then(res => res.data);
     },
+    pageResourceDirectoryPipelines: function(params) {
+        return axios.post('/model-resource-directories/pipelines/page', params, {
+            apiTitle: '分页查询资源目录下的管段'
+        }).then(res => res.data);
+    },
     getResourceDirectoryDetail: function(id) {
         return axios.get('/model-resource-directories/' + id, {
             apiTitle: '查询资源目录详情'

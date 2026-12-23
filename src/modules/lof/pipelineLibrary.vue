@@ -101,8 +101,7 @@
           <el-col :span="8"><el-form-item label="实际壁厚T（mm）" prop="wallThicknessMm"><el-input v-model="form.wallThicknessMm" v-input-check="numberInput" maxlength="32" placeholder="图纸壁厚"></el-input></el-form-item></el-col>
           <el-col :span="8"><el-form-item label="公称壁厚（mm）" prop="nominalWallThicknessMm"><el-input v-model="form.nominalWallThicknessMm" v-input-check="numberInput" maxlength="32"></el-input></el-form-item></el-col>
           <el-col :span="8"><el-form-item label="壁厚等级Sch" prop="wallScheduleCode"><el-select v-model="form.wallScheduleCode" clearable placeholder="未确认，不自动猜测"><el-option v-for="item in scheduleOptions" :key="item.value" :label="item.label" :value="item.value"></el-option></el-select></el-form-item></el-col>
-          <el-col :span="8"><el-form-item label="材料牌号" prop="materialGrade"><el-input v-model.trim="form.materialGrade" maxlength="100" v-input-check="{ maxLength: 100, maxBytes: 100, kind: 'text' }" placeholder="图纸或管线清单识别值"></el-input></el-form-item></el-col>
-          <el-col :span="8"><el-form-item label="材料库匹配" prop="materialLibraryId"><el-select v-model="form.materialLibraryId" filterable remote clearable reserve-keyword :remote-method="searchMaterials" :loading="materialLoading" placeholder="按材料牌号查找并确认"><el-option v-for="item in materialOptions" :key="item.id" :label="materialLabel(item)" :value="item.id"></el-option></el-select></el-form-item></el-col>
+          <el-col :span="8"><el-form-item label="材料牌号" prop="materialGrade"><el-input v-model.trim="form.materialGrade" maxlength="100" v-input-check="{ maxLength: 100, maxBytes: 100, kind: 'text' }" placeholder="图纸或管线清单识别值" @blur="resolveMaterialByGrade"></el-input></el-form-item></el-col>
           <el-col :span="8"><el-form-item label="材料类型（材料库带出）"><el-input :value="selectedMaterial.category || '—'" disabled></el-input></el-form-item></el-col>
           <el-col :span="8"><el-form-item label="常温疲劳极限（MPa，材料库带出）"><el-input :value="valueOrDash(selectedMaterial.fatigueLimit)" disabled></el-input></el-form-item></el-col>
         </el-row>
@@ -145,7 +144,7 @@ import { inputTextBytes } from "@/utils/inputValidation";
 
 const EMPTY_FORM = {
   id: "", nodeName: "", outerDiameterMm: "", wallThicknessMm: "", nominalWallThicknessMm: "",
-  wallScheduleCode: null, materialGrade: "", materialLibraryId: "", operatingTemperatureC: "",
+  wallScheduleCode: null, materialGrade: "", operatingTemperatureC: "",
   operatingPressureMpa: "", pressureBasisCode: null, fluidPhaseCode: null, workingMedium: "",
   fluidDensityKgM3: "", massFlowKgS: "", dynamicViscosityPaS: "", sourceRemark: ""
 };
@@ -201,7 +200,17 @@ export default {
     computedTableHeight() { return this.maxTableHeight; },
     numberInput() { return { maxLength: 32, kind: "number" }; },
     selectedMaterial() {
-      return this.materialOptions.find(item => item.id === this.form.materialLibraryId) || {};
+      const grade = String(this.form.materialGrade || "").trim().toUpperCase();
+      const matches = this.materialOptions.filter(item => String(item.materialGrade || "").trim().toUpperCase() === grade);
+      if (matches.length === 1) return matches[0];
+      if (matches.length > 1) return {};
+      if (grade && grade === String(this.editingRow.materialGrade || "").trim().toUpperCase()) {
+        return {
+          category: this.editingRow.materialCategory,
+          fatigueLimit: this.editingRow.fatigueLimitMpa
+        };
+      }
+      return {};
     },
     derived() {
       const diameter = Number(this.form.outerDiameterMm);
@@ -235,6 +244,16 @@ export default {
     window.addEventListener("resize", this.resizeHandler);
   },
   beforeDestroy() { window.removeEventListener("resize", this.resizeHandler); },
+  watch: {
+    "form.materialGrade"(value) {
+      const grade = String(value || "").trim().toUpperCase();
+      const originalGrade = String(this.editingRow.materialGrade || "").trim().toUpperCase();
+      const cachedGrade = String((this.materialOptions[0] || {}).materialGrade || "").trim().toUpperCase();
+      if (grade !== originalGrade && grade !== cachedGrade) {
+        this.materialOptions = [];
+      }
+    }
+  },
   methods: {
     /** 按窗口高度与表格位置计算表格高度，使分页紧贴表格底部 */
     initMaxHeight() { calcHeight(this); },
@@ -319,31 +338,35 @@ export default {
       const form = Object.assign({}, EMPTY_FORM);
       FORM_FIELDS.forEach(field => { form[field] = row[field] === undefined ? EMPTY_FORM[field] : row[field]; });
       this.form = form;
-      this.materialOptions = row.materialLibraryId ? [{
-        id: row.materialLibraryId, materialGrade: row.materialGrade,
+      this.materialOptions = row.materialGrade ? [{
+        materialGrade: row.materialGrade,
         category: row.materialCategory, fatigueLimit: row.fatigueLimitMpa
       }] : [];
       this.dialogVisible = true;
     },
-    async searchMaterials(keyword) {
-      const term = String(keyword || this.form.materialGrade || "").trim();
-      if (!term) { this.materialOptions = []; return; }
+    async resolveMaterialByGrade() {
+      const term = String(this.form.materialGrade || "").trim();
+      if (!term) {
+        this.materialOptions = [];
+        return;
+      }
       this.materialLoading = true;
       try {
         const page = this.result(await api.materials({ current: 1, size: 50, materialGrade: term }));
-        const matches = page && page.records || [];
-        const selected = this.form.materialLibraryId ? this.materialOptions.filter(item => item.id === this.form.materialLibraryId) : [];
-        this.materialOptions = selected.concat(matches.filter(item => !selected.some(option => option.id === item.id)));
+        const rows = page && page.records || [];
+        const normalizedTerm = term.toUpperCase();
+        const exactMatches = rows.filter(item =>
+          String(item.materialGrade || "").trim().toUpperCase() === normalizedTerm);
+        this.materialOptions = exactMatches;
       } catch (error) {
+        this.materialOptions = [];
         this.$message.error(error.message || "材料库查询失败");
       } finally {
         this.materialLoading = false;
       }
     },
-    materialLabel(item) {
-      return [item.materialGrade, item.subcategory, item.category].filter(Boolean).join(" / ");
-    },
     async save() {
+      await this.resolveMaterialByGrade();
       this.$refs.editForm.validate(async valid => {
         if (!valid) return;
         const diameter = this.form.outerDiameterMm === "" ? null : Number(this.form.outerDiameterMm);

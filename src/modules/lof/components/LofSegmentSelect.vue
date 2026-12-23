@@ -1,7 +1,7 @@
 <template>
   <div class="lof-segment-selector">
     <el-select :value="value" filterable remote clearable reserve-keyword
-      :remote-method="search" :loading="loading" placeholder="输入管段编码、管线号或名称搜索"
+      :remote-method="search" :loading="loading" placeholder="输入跨距编号、系统或管线名称搜索"
       size="small" style="width:100%" @visible-change="onVisible" @change="choose">
       <el-option v-for="item in options" :key="String(item.id)" :label="label(item)" :value="String(item.id)"></el-option>
       <div v-if="!loading" class="segment-page-tools" @mousedown.prevent>
@@ -32,9 +32,11 @@ export default {
   beforeDestroy() { this.requestId += 1; },
   methods: {
     label(item) {
-      const name = item.nodeName || item.pipelineNo || item.id || "";
-      const extra = item.pipelineName && item.pipelineName !== name ? "（" + item.pipelineName + "）" : "";
-      return (item.parentName ? item.parentName + " / " : "") + name + extra;
+      const name = item.segmentNo || item.nodeName || item.id || "";
+      const pipes = item.referencePipeName || item.pipelineName || "";
+      const extra = pipes && pipes !== name ? "（管线 " + pipes + "）" : "";
+      const unit = item.unitNo == null ? "" : "机组" + item.unitNo + " / ";
+      return unit + (item.systemCode || item.parentName || "") + " / " + name + extra;
     },
     onVisible(visible) { if (visible && !this.loaded && !this.loading) this.loadPage(1); },
     search(keyword) {

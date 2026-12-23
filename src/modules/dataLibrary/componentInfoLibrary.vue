@@ -24,20 +24,20 @@
         </div>
         <el-row class="cud__table--list" :style="{ height: computedTableHeight + 'px' }">
           <el-table :key="tableKey" :data="records" v-loading="loading" row-key="id"
-            :lazy="kind !== 'equipment'" :load="kind === 'equipment' ? undefined : loadChildren"
+            :lazy="!isDirectLibrary" :load="isDirectLibrary || kind === 'equipment' ? undefined : loadChildren"
             :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
             :empty-text="$t('cm.nodata')" highlight-current-row border stripe
             :max-height="computedTableHeight" :row-class-name="rowClass"
             header-row-class-name="cud-office-table-header" class="cud-office-table component-table">
-            <el-table-column prop="nodeName" :label="kind === 'equipment' ? '设备编号' : '主管段 / KKS（模型名称）'" min-width="270" fixed="left" align="center" header-align="center" show-overflow-tooltip>
+            <el-table-column prop="nodeName" :label="kind === 'equipment' ? '设备编号' : (isDirectLibrary ? library.label + '编号（模型KKS）' : '主管段 / KKS（模型名称）')" min-width="270" fixed="left" align="center" header-align="center" show-overflow-tooltip>
               <template slot-scope="scope">
                 <span>{{ scope.row.nodeName }}</span>
-                <el-tag v-if="kind !== 'equipment' && scope.row.hasChildren" size="mini" type="info" class="component-count">{{ scope.row.componentCount }}条</el-tag>
+                <el-tag v-if="!isDirectLibrary && kind !== 'equipment' && scope.row.hasChildren" size="mini" type="info" class="component-count">{{ scope.row.componentCount }}条</el-tag>
               </template>
             </el-table-column>
             <el-table-column v-for="field in fields" :key="field.prop" :prop="field.prop" :label="field.label"
               :min-width="field.width || 150" align="center" header-align="center" show-overflow-tooltip :formatter="formatCell"></el-table-column>
-            <el-table-column v-if="kind !== 'equipment'" prop="parentName" label="关联主管段" min-width="170" align="center" header-align="center" show-overflow-tooltip></el-table-column>
+            <el-table-column v-if="!isDirectLibrary && kind !== 'equipment'" prop="parentName" label="关联主管段" min-width="170" align="center" header-align="center" show-overflow-tooltip></el-table-column>
             <el-table-column label="操作" width="80" fixed="right" align="center" header-align="center">
               <template slot-scope="scope">
                 <el-button v-if="!scope.row.hasChildren" type="text" size="small" class="cud-common-operate-edit" @click="openEdit(scope.row)">编辑</el-button>
@@ -67,7 +67,7 @@
     <input ref="fileInput" type="file" accept=".xlsx,.xls" hidden @change="importExcel">
     <el-dialog :title="'编辑' + library.label + '信息'" :visible.sync="dialogVisible" width="900px" append-to-body
       :close-on-click-modal="false" :close-on-press-escape="!saving" :show-close="!saving" class="component-editor">
-      <div class="component-identity"><span>模型{{ library.label }}：{{ form.nodeName }}</span><span v-if="kind !== 'equipment'">主管段：{{ form.parentName }}</span></div>
+      <div class="component-identity"><span>模型{{ library.label }}：{{ form.nodeName }}</span><span v-if="!isDirectLibrary && kind !== 'equipment'">主管段：{{ form.parentName }}</span></div>
       <el-form v-if="dialogVisible" ref="editForm" :model="form" :rules="rules" label-position="top" size="small">
         <el-row :gutter="22">
           <el-col v-for="field in editableFields" :key="field.prop" :span="field.wide ? 24 : 8">
@@ -91,7 +91,8 @@
     </el-dialog>
     <el-dialog :title="'导入' + library.label + '信息'" :visible.sync="importVisible" width="540px" :close-on-click-modal="false" append-to-body>
       <p class="component-import-name">{{ importFile && importFile.name }}</p>
-      <p>按“{{ library.importKeyLabel || ('模型' + library.label + '名称') }}”匹配当前启用模型。只更新已有{{ library.label }}，不新建模型节点。</p>
+      <p v-if="isDirectLibrary">按“{{ library.importKeyLabel || ('模型' + library.label + '名称') }}”匹配专属信息表中的已有记录，只更新这些记录。</p>
+      <p v-else>按“{{ library.importKeyLabel || ('模型' + library.label + '名称') }}”匹配当前启用模型。只更新已有{{ library.label }}，不新建模型节点。</p>
       <p>{{ library.importHelp }}</p>
       <p>枚举按模板表头填写整数编码（例如：0否、1是）。压力与温度请按表头单位填写。</p>
       <div slot="footer">
@@ -123,7 +124,12 @@ export default {
   },
   computed: {
     library() { return LIBRARIES[this.kind]; },
-    fields() { return this.library.fields; },
+    fields() {
+      return this.isDirectLibrary
+        ? this.library.fields.filter(field => field.prop !== "componentType")
+        : this.library.fields;
+    },
+    isDirectLibrary() { return this.kind === "valve" || this.kind === "orifice"; },
     editableFields() {
       const editableProps = this.library.editableProps;
       return editableProps
@@ -134,7 +140,7 @@ export default {
     computedTableHeight() { return this.maxTableHeight; },
     queryFields() {
       const keyword = { name: "keyword", label: "关键词", placeholder: this.library.searchPlaceholder, value: "", type: "input", display: true, order: 1, maxLength: 100, maxBytes: 100 };
-      if (this.kind === "equipment") return [keyword];
+      if (this.kind === "equipment" || this.isDirectLibrary) return [keyword];
       return [keyword, { name: "unitNo", label: "所属机组", value: "", type: "select", display: true, order: 2, fieldMap: UNIT_OPTIONS }];
     },
     rules() {

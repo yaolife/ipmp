@@ -4,7 +4,7 @@ export default {
     "title": "阀门信息库",
     "label": "阀门",
     "base": "/data-valve-infos",
-    "searchPlaceholder": "主管段 / 阀门名称 / 编码 / 声源名称",
+    "searchPlaceholder": "阀门模型编号 / 阀门编码 / 类型 / 声源名称",
     "importKeyLabel": "阀门编号",
     "editableProps": [
       "valveType",
@@ -73,6 +73,13 @@ export default {
           { "value": 4, "label": "蝶阀" },
           { "value": 5, "label": "闸阀" }
         ]
+      },
+      {
+        "prop": "valveTypeName",
+        "label": "阀门类型原文",
+        "readonly": true,
+        "maxLength": 255,
+        "maxBytes": 255
       },
       {
         "prop": "pipeSegmentNo",
@@ -288,8 +295,15 @@ export default {
     "title": "孔板信息库",
     "label": "孔板",
     "base": "/data-orifice-infos",
-    "searchPlaceholder": "主管段 / 孔板名称 / 编码 / 声源名称",
+    "searchPlaceholder": "孔板模型编号 / 孔板名称 / 编码 / 声源名称",
     "fields": [
+      {
+        "prop": "pipeSegmentNo",
+        "label": "管段编号",
+        "readonly": true,
+        "maxLength": 500,
+        "maxBytes": 500
+      },
       {
         "prop": "orificeCode",
         "label": "孔板编码",
@@ -347,6 +361,15 @@ export default {
         ]
       },
       {
+        "prop": "soundSource",
+        "label": "是否作为声源",
+        "readonly": true,
+        "options": [
+          { "value": 0, "label": "否" },
+          { "value": 1, "label": "是" }
+        ]
+      },
+      {
         "prop": "soundSpeed",
         "label": "流体中的声速(m/s)",
         "readonly": true,
@@ -381,7 +404,7 @@ export default {
       "hasPulsationAnalysisReport",
       "thermowellMaterialType"
     ],
-    "importHelp": "设备编号用于匹配当前启用模型。仅更新模板列出的设备字段，未列字段不会被修改。",
+    "importHelp": "模板按通用设备、离心压缩机、容积式设备和热电偶套管分为4个Sheet。设备编号用于匹配当前启用模型；同一设备可分别出现在不同Sheet，每个Sheet只维护本类字段。未列在某个Sheet的字段保持原值，该Sheet内留空的维护字段会清空对应值。",
     "fields": [
       { "prop": "deviceType", "label": "设备类型", "maxLength": 128, "maxBytes": 128 },
       { "prop": "compressorSurgeLevel", "label": "离心压缩机旋转失速风险", "options": [

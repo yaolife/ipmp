@@ -5,6 +5,7 @@ const tm01BaseUrl = '/tm01-assessments';
 const tm02BaseUrl = '/tm02-assessments';
 const tm05BaseUrl = '/tm05-assessments';
 const lofLedgerBaseUrl = '/lof-ledger';
+const lofOperatingConditionBaseUrl = '/lof-operating-conditions';
 
 function unwrap(res) {
     return res && res.data;
@@ -15,13 +16,62 @@ const PIPE_DIRECTORY_TYPE = 0;
 export default {
     pageLofSegmentOptions: function(params) {
         return axios.post('/model-resource-directories/lof-segments/page', params, {
-            apiTitle: '分页搜索LOF管段选项'
+            apiTitle: '分页搜索LOF跨距选项'
+        }).then(unwrap);
+    },
+    getCalculationInputs: function(segmentId) {
+        return axios.get(lofLedgerBaseUrl + '/' + encodeURIComponent(segmentId) + '/calculation-inputs', {
+            apiTitle: '按跨距读取评估基础数据'
         }).then(unwrap);
     },
     pageLedger: function(params) {
         return axios.post(lofLedgerBaseUrl + '/page', params, {
             apiTitle: '分页查询 LOF 三维台账'
         }).then(unwrap);
+    },
+    getLedgerComponents: function(segmentId) {
+        return axios.get(lofLedgerBaseUrl + '/' + encodeURIComponent(segmentId) + '/components', {
+            apiTitle: '查询跨距沿程元件详情'
+        }).then(unwrap);
+    },
+    getLofOperatingConditions: function(basicInfoId) {
+        return axios.get(lofOperatingConditionBaseUrl + '/by-basic-info/' + encodeURIComponent(basicInfoId), {
+            apiTitle: '按跨距查询LOF工况'
+        }).then(unwrap);
+    },
+    createLofOperatingCondition: function(params) {
+        return axios.post(lofOperatingConditionBaseUrl + '/create', params, {
+            apiTitle: '新增跨距LOF工况'
+        }).then(unwrap);
+    },
+    updateLofOperatingCondition: function(params) {
+        return axios.post(lofOperatingConditionBaseUrl + '/update', params, {
+            apiTitle: '修改跨距LOF工况'
+        }).then(unwrap);
+    },
+    deleteLofOperatingConditions: function(params) {
+        return axios.post(lofOperatingConditionBaseUrl + '/delete', params, {
+            apiTitle: '删除跨距LOF工况'
+        }).then(unwrap);
+    },
+    importLofOperatingConditions: function(formData) {
+        return axios.post(lofOperatingConditionBaseUrl + '/import', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+            timeout: 30 * 60 * 1000,
+            apiTitle: '导入跨距LOF工况'
+        }).then(unwrap);
+    },
+    exportLofOperatingConditions: function(params) {
+        return axios.post(lofOperatingConditionBaseUrl + '/export', params, {
+            responseType: 'blob',
+            apiTitle: '导出跨距LOF工况'
+        });
+    },
+    downloadLofOperatingConditionTemplate: function() {
+        return axios.get(lofOperatingConditionBaseUrl + '/export-template', {
+            responseType: 'blob',
+            apiTitle: '下载LOF工况模板'
+        });
     },
     autoAnalyzeLedger: function(params) {
         return axios.post(lofLedgerBaseUrl + '/auto-analyze', params, {
