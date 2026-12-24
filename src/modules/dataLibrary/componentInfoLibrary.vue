@@ -36,7 +36,14 @@
               </template>
             </el-table-column>
             <el-table-column v-for="field in fields" :key="field.prop" :prop="field.prop" :label="field.label"
-              :min-width="field.width || 150" align="center" header-align="center" show-overflow-tooltip :formatter="formatCell"></el-table-column>
+              :min-width="field.width || 150" align="center" header-align="center" show-overflow-tooltip :formatter="formatCell">
+              <template slot="header">
+                <span>{{ field.label }}</span>
+                <el-tooltip :content="field.rule || '来源：对应元件信息表维护；该字段没有配置单独的自动计算公式。'" placement="top" effect="dark">
+                  <i class="el-icon-question component-field-rule-icon"></i>
+                </el-tooltip>
+              </template>
+            </el-table-column>
             <el-table-column v-if="!isDirectLibrary && kind !== 'equipment'" prop="parentName" label="关联主管段" min-width="170" align="center" header-align="center" show-overflow-tooltip></el-table-column>
             <el-table-column label="操作" width="80" fixed="right" align="center" header-align="center">
               <template slot-scope="scope">
@@ -352,5 +359,6 @@ export default {
 .component-editor /deep/ .el-dialog__body { max-height: 65vh; overflow: auto; }
 .component-editor /deep/ .el-select { width: 100%; }
 .component-editor /deep/ .el-form-item__label { line-height: 22px; padding-bottom: 6px; }
+.component-field-rule-icon { margin-left: 4px; color: #7b8da3; cursor: help; }
 .component-import-name { font-weight: 600; overflow-wrap: anywhere; }
 </style>

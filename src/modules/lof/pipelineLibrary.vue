@@ -33,28 +33,30 @@
           <el-table-column prop="outerDiameterMm" label="外径（mm）" width="115" align="center" header-align="center"></el-table-column>
           <el-table-column prop="wallThicknessMm" label="壁厚（mm）" width="115" align="center" header-align="center"></el-table-column>
           <el-table-column prop="nominalWallThicknessMm" label="公称壁厚（mm）" width="135" align="center" header-align="center"></el-table-column>
-          <el-table-column prop="wallScheduleCode" label="壁厚等级Sch" width="130" align="center" header-align="center">
+          <el-table-column prop="wallScheduleCode" width="130" align="center" header-align="center">
+            <template slot="header"><span>壁厚等级Sch</span><el-tooltip content="工作簿要求按外径和实际壁厚匹配Sch。目前系统只有Sch等级字典，没有各管径的标准尺寸对照表，因此不会按等级编码猜测。" placement="top"><i class="el-icon-question pipeline-field-rule-icon"></i></el-tooltip></template>
             <template slot-scope="scope">{{ dictionaryLabel("schedule", scope.row.wallScheduleCode) }}</template>
           </el-table-column>
-          <el-table-column prop="materialGrade" label="材料牌号" min-width="175" align="center" header-align="center" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="materialGrade" min-width="175" align="center" header-align="center" show-overflow-tooltip><template slot="header"><span>材料牌号</span><el-tooltip content="来源为图纸或管线清单；作为材料库匹配键。" placement="top"><i class="el-icon-question pipeline-field-rule-icon"></i></el-tooltip></template></el-table-column>
           <el-table-column prop="isDuplexSteel" label="是否双相钢" width="110" align="center" header-align="center">
             <template slot-scope="scope">{{ duplexSteelLabel(scope.row.isDuplexSteel) }}</template>
           </el-table-column>
-          <el-table-column prop="materialCategory" label="材料类型" min-width="110" align="center" header-align="center"></el-table-column>
-          <el-table-column prop="fatigueLimitMpa" label="常温疲劳极限（MPa）" width="170" align="center" header-align="center"></el-table-column>
+          <el-table-column prop="materialCategory" min-width="110" align="center" header-align="center"><template slot="header"><span>材料类型</span><el-tooltip content="按材料牌号匹配唯一有效材料库记录带出，未匹配或牌号重复时为空。" placement="top"><i class="el-icon-question pipeline-field-rule-icon"></i></el-tooltip></template></el-table-column>
+          <el-table-column prop="fatigueLimitMpa" width="170" align="center" header-align="center"><template slot="header"><span>常温疲劳极限（MPa）</span><el-tooltip content="按材料牌号匹配唯一有效材料库记录带出。" placement="top"><i class="el-icon-question pipeline-field-rule-icon"></i></el-tooltip></template></el-table-column>
           <el-table-column prop="operatingTemperatureC" label="运行温度（℃）" width="140" align="center" header-align="center"></el-table-column>
           <el-table-column prop="operatingPressureMpa" label="运行压力（MPa）" width="140" align="center" header-align="center">
             <template slot-scope="scope">{{ valueOrDash(scope.row.operatingPressureMpa) }} {{ scope.row.pressureBasisCode == null ? "" : "(" + dictionaryLabel("pressure", scope.row.pressureBasisCode) + ")" }}</template>
           </el-table-column>
-          <el-table-column prop="fluidPhaseCode" label="介质类型" width="110" align="center" header-align="center">
+          <el-table-column prop="fluidPhaseCode" width="150" align="center" header-align="center">
+            <template slot="header"><span>介质类型</span><el-tooltip content="按运行压力P、温度TP使用IAPWS-IF97计算；表压先加数据字典中的大气压。饱和两相状态需额外干度，介质密度留空。" placement="top"><i class="el-icon-question pipeline-field-rule-icon"></i></el-tooltip></template>
             <template slot-scope="scope">{{ dictionaryLabel("phase", scope.row.fluidPhaseCode) }}</template>
           </el-table-column>
-          <el-table-column prop="fluidDensityKgM3" label="介质密度（kg/m³）" width="155" align="center" header-align="center"></el-table-column>
-          <el-table-column prop="massFlowKgS" label="质量流量（kg/s）" width="145" align="center" header-align="center"></el-table-column>
-          <el-table-column prop="innerDiameterMm" label="内径（mm）" width="115" align="center" header-align="center"></el-table-column>
-          <el-table-column prop="flowAreaMm2" label="流通面积（mm²）" width="145" align="center" header-align="center"></el-table-column>
-          <el-table-column prop="operatingVelocityMs" label="运行流速（m/s）" width="145" align="center" header-align="center"></el-table-column>
-          <el-table-column prop="fluidKineticEnergy" label="流体动能ρv²" width="145" align="center" header-align="center"></el-table-column>
+          <el-table-column prop="fluidDensityKgM3" width="185" align="center" header-align="center"><template slot="header"><span>介质密度（kg/m³）</span><el-tooltip content="按IAPWS-IF97使用运行绝对压力和温度计算；饱和两相缺少干度时为空。" placement="top"><i class="el-icon-question pipeline-field-rule-icon"></i></el-tooltip></template></el-table-column>
+          <el-table-column prop="massFlowKgS" width="155" align="center" header-align="center"><template slot="header"><span>质量流量Q（kg/s）</span><el-tooltip content="工作簿将质量流量定义为数据库/运行监测输入或用户录入，不由P、TP计算。" placement="top"><i class="el-icon-question pipeline-field-rule-icon"></i></el-tooltip></template></el-table-column>
+          <el-table-column prop="innerDiameterMm" width="115" align="center" header-align="center"><template slot="header"><span>内径（mm）</span><el-tooltip content="内径 = 外径 − 2 × 实际壁厚。" placement="top"><i class="el-icon-question pipeline-field-rule-icon"></i></el-tooltip></template></el-table-column>
+          <el-table-column prop="flowAreaMm2" width="145" align="center" header-align="center"><template slot="header"><span>流通面积（mm²）</span><el-tooltip content="流通面积 = π × 内径² ÷ 4。" placement="top"><i class="el-icon-question pipeline-field-rule-icon"></i></el-tooltip></template></el-table-column>
+          <el-table-column prop="operatingVelocityMs" width="145" align="center" header-align="center"><template slot="header"><span>运行流速（m/s）</span><el-tooltip content="运行流速 = 质量流量 ÷（介质密度 × 流通面积），计算前将面积从mm²换算为m²。" placement="top"><i class="el-icon-question pipeline-field-rule-icon"></i></el-tooltip></template></el-table-column>
+          <el-table-column prop="fluidKineticEnergy" width="145" align="center" header-align="center"><template slot="header"><span>流体动能ρv²</span><el-tooltip content="流体动能参数 = 介质密度 × 运行流速²。" placement="top"><i class="el-icon-question pipeline-field-rule-icon"></i></el-tooltip></template></el-table-column>
           <el-table-column prop="dynamicViscosityPaS" label="动力粘度（Pa·s）" width="145" align="center" header-align="center"></el-table-column>
           <el-table-column label="操作" width="110" fixed="right" align="center" header-align="center">
             <template slot-scope="scope">
@@ -111,9 +113,9 @@
           <el-col :span="8"><el-form-item label="运行温度TP（℃）" prop="operatingTemperatureC"><el-input v-model="form.operatingTemperatureC" v-input-check="numberInput" maxlength="32"></el-input></el-form-item></el-col>
           <el-col :span="8"><el-form-item label="运行压力P（MPa）" prop="operatingPressureMpa"><el-input v-model="form.operatingPressureMpa" v-input-check="numberInput" maxlength="32"></el-input></el-form-item></el-col>
           <el-col :span="8"><el-form-item label="压力基准" prop="pressureBasisCode"><el-select v-model="form.pressureBasisCode" clearable placeholder="来源未说明时留空"><el-option v-for="item in pressureOptions" :key="item.value" :label="item.label" :value="item.value"></el-option></el-select></el-form-item></el-col>
-          <el-col :span="8"><el-form-item label="介质类型" prop="fluidPhaseCode"><el-select v-model="form.fluidPhaseCode" clearable placeholder="确认后选择"><el-option v-for="item in phaseOptions" :key="item.value" :label="item.label" :value="item.value"></el-option></el-select></el-form-item></el-col>
+          <el-col :span="8"><el-form-item label="介质类型（自动）"><el-input :value="dictionaryLabel('phase', form.fluidPhaseCode)" disabled placeholder="保存后按P、TP和压力基准计算"></el-input></el-form-item></el-col>
           <el-col :span="8"><el-form-item label="工作介质或组分" prop="workingMedium"><el-input v-model.trim="form.workingMedium" maxlength="128" v-input-check="{ maxLength: 128, maxBytes: 128, kind: 'text' }"></el-input></el-form-item></el-col>
-          <el-col :span="8"><el-form-item label="介质密度ρ（kg/m³）" prop="fluidDensityKgM3"><el-input v-model="form.fluidDensityKgM3" v-input-check="numberInput" maxlength="32" placeholder="按已确认物性来源维护"></el-input></el-form-item></el-col>
+          <el-col :span="8"><el-form-item label="介质密度ρ（IAPWS-IF97，kg/m³）"><el-input :value="valueOrDash(form.fluidDensityKgM3)" disabled placeholder="填写压力、温度和压力基准后保存计算"></el-input></el-form-item></el-col>
           <el-col :span="8"><el-form-item label="质量流量Q（kg/s）" prop="massFlowKgS"><el-input v-model="form.massFlowKgS" v-input-check="numberInput" maxlength="32" placeholder="未知留空，确认无流量填0"></el-input></el-form-item></el-col>
           <el-col :span="8"><el-form-item label="动力粘度μ（Pa·s）" prop="dynamicViscosityPaS"><el-input v-model="form.dynamicViscosityPaS" v-input-check="numberInput" maxlength="32"></el-input></el-form-item></el-col>
         </el-row>
@@ -126,7 +128,7 @@
           <el-col :span="6"><el-form-item label="流体动能ρv²"><el-input :value="derived.fluidKineticEnergy" disabled></el-input></el-form-item></el-col>
           <el-col :span="24"><el-form-item label="来源与待核说明" prop="sourceRemark"><el-input v-model="form.sourceRemark" type="textarea" :rows="2" maxlength="2000" show-word-limit v-input-check="{ maxLength: 2000, maxBytes: 2000, kind: 'multiline' }"></el-input></el-form-item></el-col>
         </el-row>
-        <p class="rule-note">几何参数须满足 Dext &gt; 0、0 ≤ T &lt; Dext/2。Sch尺寸标准和介质物性资料未确定时留空，不自动推断。</p>
+        <p class="rule-note">几何参数须满足 Dext &gt; 0、0 ≤ T &lt; Dext/2。质量流量Q来自数据库/运行监测或用户录入。介质类型和密度按IAPWS-IF97及明确的压力基准计算。</p>
       </el-form>
       <div slot="footer">
         <el-button size="small" :disabled="saving" @click="dialogVisible = false">取消</el-button>

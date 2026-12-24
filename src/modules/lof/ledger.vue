@@ -183,9 +183,6 @@
                 <el-table :data="group.items" border stripe size="mini" max-height="280">
                   <el-table-column prop="routeOrder" label="顺序" width="66" align="center"></el-table-column>
                   <el-table-column prop="nodeName" label="元件名称" min-width="190" show-overflow-tooltip></el-table-column>
-                  <el-table-column label="流向段" width="100" align="center">
-                    <template slot-scope="scope">{{ scope.row.sectionNo || "跨距级" }}</template>
-                  </el-table-column>
                   <el-table-column label="详细信息" min-width="260">
                     <template slot-scope="scope">{{ componentSummary(scope.row, group.key) }}</template>
                   </el-table-column>

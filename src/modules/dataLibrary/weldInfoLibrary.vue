@@ -34,7 +34,9 @@
               </template>
             </el-table-column>
             <el-table-column v-for="field in fields" :key="field.prop" :prop="field.prop" :label="field.label"
-              :min-width="field.width || 150" align="center" header-align="center" show-overflow-tooltip :formatter="formatCell"></el-table-column>
+              :min-width="field.width || 150" align="center" header-align="center" show-overflow-tooltip :formatter="formatCell">
+              <template slot="header"><span>{{ field.label }}</span><el-tooltip :content="field.rule || '来源：焊缝信息库维护；该字段没有配置单独的自动计算公式。'" placement="top"><i class="el-icon-question component-field-rule-icon"></i></el-tooltip></template>
+            </el-table-column>
             <el-table-column prop="parentName" label="关联主管段" min-width="170" align="center" header-align="center" show-overflow-tooltip></el-table-column>
             <el-table-column label="操作" width="80" fixed="right" align="center" header-align="center">
               <template slot-scope="scope">
@@ -90,8 +92,8 @@
     <el-dialog title="导入焊缝信息" :visible.sync="importVisible" width="540px" :close-on-click-modal="false" append-to-body>
       <p class="weld-import-name">{{ importFile && importFile.name }}</p>
       <p>按“模型焊缝名称”匹配当前启用模型。只更新已有焊缝，不新建模型节点。</p>
-      <p>请使用本页模板。参数列留空会清空该项；关联主管段仅用于核对，不支持改绑。</p>
-      <p>对焊管座、双相钢材料填写0（否）或1（是）。到声源距离填写“声源名称:距离”，单位为米，多个以分号分隔。</p>
+      <p>请使用本页模板。参数列留空会清空该项。关联主管段仅用于导出展示，导入时按模型焊缝名称匹配。</p>
+      <p>对焊管座、双相钢材料填写0（否）或1（是）。</p>
       <div slot="footer">
         <el-button size="small" :disabled="importing" @click="importVisible = false">取消</el-button>
         <el-button size="small" type="primary" :loading="importing" @click="confirmImport">确认导入</el-button>
@@ -108,17 +110,13 @@ import { inputTextBytes, sanitizeInput } from "@/utils/inputValidation";
 
 const FIELDS = [
   { prop: "weldCode", label: "编码", maxLength: 128, maxBytes: 128 },
-  { prop: "discontinuityName", label: "不连续点名称", maxLength: 255, maxBytes: 255, width: 190 },
   { prop: "weldType", label: "焊缝类型", maxLength: 128, maxBytes: 128 },
   { prop: "weldCategory", label: "焊接形式", maxLength: 128, maxBytes: 128 },
   { prop: "stressConcentrationFactor", label: "应力集中系数", numeric: true },
   { prop: "fatigueLevel", label: "疲劳等级", maxLength: 128, maxBytes: 128 },
   { prop: "visualDefectStandard", label: "目视巡检缺陷参考标准", maxLength: 500, maxBytes: 500, wide: true, width: 230 },
-  { prop: "branchOuterDiameter", label: "支管外径dext(mm)", numeric: true },
-  { prop: "branchThickness", label: "支管壁厚t(mm)", numeric: true },
   { prop: "weldedBoss", label: "对焊管座", boolean: true, width: 110 },
-  { prop: "duplexSteel", label: "双相钢材料", boolean: true, width: 120 },
-  { prop: "sourceDistances", label: "到声源距离(m)", maxLength: 2000, wide: true, width: 250, placeholder: "例如：5ABP002DI:2.4;5ABP011VL:3.6" }
+  { prop: "duplexSteel", label: "双相钢材料", rule: "焊缝不连续点的双相钢修正值按管道材料牌号识别结果带出；未知材料牌号时留空。", boolean: true, width: 120 }
 ];
 
 const UNIT_OPTIONS = [{ label: "全部", value: "" }].concat([1, 2, 3, 4, 5, 6].map(unit => ({ label: unit + "号机", value: unit })));
@@ -131,7 +129,7 @@ export default {
       records: [], total: 0, loading: false, tableKey: 0, requestId: 0, maxTableHeight: 0,
       fields: FIELDS,
       queryFields: [
-        { name: "keyword", label: "关键词", placeholder: "主管段 / 焊缝名称 / 编码 / 不连续点名称", value: "", type: "input", display: true, order: 1, maxLength: 100, maxBytes: 100 },
+        { name: "keyword", label: "关键词", placeholder: "主管段 / 焊缝名称 / 编码", value: "", type: "input", display: true, order: 1, maxLength: 100, maxBytes: 100 },
         { name: "unitNo", label: "所属机组", value: "", type: "select", display: true, order: 2, fieldMap: UNIT_OPTIONS }
       ],
       form: {}, dialogVisible: false, saving: false, exporting: false,
@@ -219,25 +217,12 @@ export default {
         const fractionDigits = field.prop === "stressConcentrationFactor" ? 6 : 8;
         if (parts[0].replace(/^0+/, "").length > integerDigits || (parts[1] || "").replace(/0+$/, "").length > fractionDigits) return "最多" + integerDigits + "位整数和" + fractionDigits + "位小数";
         const number = Number(value);
-        if (field.prop !== "branchThickness" && number <= 0) return "必须大于0";
-        if (field.prop === "branchThickness" && (number < 0 || this.form.branchOuterDiameter !== null && this.form.branchOuterDiameter !== "" &&
-            this.form.branchOuterDiameter !== undefined && number * 2 >= Number(this.form.branchOuterDiameter))) return "壁厚必须大于等于0且小于外径的一半";
+        if (number <= 0) return "必须大于0";
         return "";
       }
       if (field.boolean) return value === 0 || value === 1 ? "" : "请选择是或否";
       if (String(value).length > field.maxLength || field.maxBytes && inputTextBytes(value) > field.maxBytes) return "内容超出字段长度限制";
       if (sanitizeInput(value, this.inputRule(field)) !== String(value)) return "内容包含非法或不可见字符";
-      if (field.prop === "sourceDistances") {
-        const names = new Set();
-        const invalid = String(value).split(/[;；]/).some(part => {
-          const pair = part.trim().split(/[:：]/);
-          if (pair.length !== 2 || !pair[0].trim() || pair[0].trim().length > 128 || names.has(pair[0].trim()) || !/^\d+(?:\.\d+)?$/.test(pair[1].trim())) return true;
-          names.add(pair[0].trim());
-          const number = pair[1].trim().split(".");
-          return number[0].replace(/^0+/, "").length > 16 || (number[1] || "").replace(/0+$/, "").length > 8;
-        });
-        if (invalid) return "格式：声源名称:距离，多个以分号分隔，声源不能重复";
-      }
       return "";
     },
     save() {
@@ -344,5 +329,6 @@ export default {
 .weld-editor /deep/ .el-dialog__body { max-height: 65vh; overflow: auto; }
 .weld-editor /deep/ .el-select { width: 100%; }
 .weld-editor /deep/ .el-form-item__label { line-height: 22px; padding-bottom: 6px; }
+.component-field-rule-icon { margin-left: 4px; color: #7b8da3; cursor: help; }
 .weld-import-name { font-weight: 600; overflow-wrap: anywhere; }
 </style>

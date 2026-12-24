@@ -10,13 +10,10 @@ export default {
       "valveType",
       "fastValveRiskLevel",
       "valveDownstreamOfPump",
-      "pipeRatedPressurePa",
       "noiseReductionValve",
       "downstreamPressurePa",
       "valveClosingTimeS",
-      "soundSpeed",
-      "isChokedFlow",
-      "zeroFlowPumpHeadPa",
+      "ansi900Plus",
       "staticPressureDropPa",
       "soundSilencerDb"
     ],
@@ -24,6 +21,7 @@ export default {
       {
         "prop": "valveCode",
         "label": "编码",
+        "rule": "模型节点编号从资源目录取得；阀门编码按阀门资料维护。",
         "maxLength": 128,
         "maxBytes": 128
       },
@@ -65,6 +63,7 @@ export default {
       {
         "prop": "valveType",
         "label": "阀门类型",
+        "rule": "阀门类型由资源目录/设备编码原文提供，无法识别时按阀门类型维护值录入。",
         "options": [
           { "value": 0, "label": "球阀" },
           { "value": 1, "label": "全通径钢球阀" },
@@ -100,6 +99,7 @@ export default {
         "prop": "valveLengthMm",
         "label": "阀门长度(mm)",
         "readonly": true,
+        "rule": "来自三维模型的阀门几何尺寸。",
         "numeric": true,
         "integerDigits": 16,
         "fractionDigits": 8
@@ -108,6 +108,7 @@ export default {
         "prop": "valveMassKg",
         "label": "阀门质量(kg)",
         "readonly": true,
+        "rule": "来自三维模型或设备资料，质量参数用于TM05集中质量计算。",
         "numeric": true,
         "integerDigits": 16,
         "fractionDigits": 8
@@ -168,6 +169,8 @@ export default {
       {
         "prop": "pipeRatedPressurePa",
         "label": "管道额定压力(Pa)",
+        "readonly": true,
+        "rule": "按管网平台信息公式 Pe=P×1,000,000 自动计算；P优先取阀门上游连接管线的运行压力（MPa），上游压力为空时取下游连接管线运行压力，结果单位Pa。",
         "numeric": true,
         "integerDigits": 16,
         "fractionDigits": 8
@@ -175,6 +178,12 @@ export default {
       {
         "prop": "noiseReductionValve",
         "label": "是否为安装降噪构件的阀门",
+        "options": [ { "value": 0, "label": "否" }, { "value": 1, "label": "是" } ]
+      },
+      {
+        "prop": "ansi900Plus",
+        "label": "是否ANSI 900及以上阀门",
+        "rule": "阀门压力等级达到ANSI Class 900或更高时为是，其余为否。按设备/阀门资料维护。",
         "options": [ { "value": 0, "label": "否" }, { "value": 1, "label": "是" } ]
       },
       {
@@ -195,6 +204,8 @@ export default {
         "prop": "soundSpeed",
         "label": "流体中的声速(m/s)",
         "readonly": true,
+        "rule": "按管网平台信息公式将关联管线运行压力P（MPa）换算为Pa，再按P、TP使用IAPWS-IF97计算；输入缺失或超出公式适用范围时留空。",
+        "width": 190,
         "numeric": true,
         "integerDigits": 16,
         "fractionDigits": 8
@@ -203,18 +214,13 @@ export default {
         "prop": "isChokedFlow",
         "label": "是否存在音速流动条件",
         "readonly": true,
+        "rule": "以关联管线的质量流量、密度和净截面积计算流速。流速达到或超过声速时为是，否则为否；输入不齐时留空。",
+        "width": 200,
         "options": [ { "value": 0, "label": "否" }, { "value": 1, "label": "是" } ]
       },
       {
         "prop": "upstreamPipeLengthM",
         "label": "上游管道长度(m)",
-        "numeric": true,
-        "integerDigits": 16,
-        "fractionDigits": 8
-      },
-      {
-        "prop": "zeroFlowPumpHeadPa",
-        "label": "零流量泵压头(Pa)",
         "numeric": true,
         "integerDigits": 16,
         "fractionDigits": 8
@@ -373,6 +379,7 @@ export default {
         "prop": "soundSpeed",
         "label": "流体中的声速(m/s)",
         "readonly": true,
+        "rule": "介质声速来源于流体参数资料，作为音速流条件比较基准。",
         "numeric": true,
         "integerDigits": 16,
         "fractionDigits": 8
@@ -381,6 +388,7 @@ export default {
         "prop": "isChokedFlow",
         "label": "是否存在音速流动条件",
         "readonly": true,
+        "rule": "连接管道流速达到或超过该介质声速时为是，否则为否。",
         "options": [
           { "value": 0, "label": "否" },
           { "value": 1, "label": "是" }
@@ -402,11 +410,15 @@ export default {
       "positiveDisplacementPowerKw",
       "positiveDisplacementDischargePressureBar",
       "hasPulsationAnalysisReport",
-      "thermowellMaterialType"
+      "thermowellMaterialType",
+      "thermowellStepLargeSectionLength",
+      "thermowellStepSmallSectionLength",
+      "zeroFlowPumpHeadPa"
     ],
-    "importHelp": "模板按通用设备、离心压缩机、容积式设备和热电偶套管分为4个Sheet。设备编号用于匹配当前启用模型；同一设备可分别出现在不同Sheet，每个Sheet只维护本类字段。未列在某个Sheet的字段保持原值，该Sheet内留空的维护字段会清空对应值。",
+    "importHelp": "模板按通用设备、离心压缩机、容积式设备和热电偶套管分为4个Sheet。通用设备Sheet可维护泵的零流量压头，热电偶套管Sheet可维护台阶型L1和L2。设备编号用于匹配当前启用模型；未列在某个Sheet的字段保持原值，该Sheet内留空的维护字段会清空对应值。",
     "fields": [
-      { "prop": "deviceType", "label": "设备类型", "maxLength": 128, "maxBytes": 128 },
+      { "prop": "deviceType", "label": "设备类型", "rule": "设备编号末尾两位代码：PO识别为泵，ZV识别为风机；MT和YT识别为热电偶套管。其他代码保留人工维护值。", "maxLength": 128, "maxBytes": 128 },
+      { "prop": "zeroFlowPumpHeadPa", "label": "零流量泵压头(Pa)", "rule": "泵的固有属性，在设备信息库的泵设备记录中维护。", "numeric": true, "integerDigits": 24, "fractionDigits": 8 },
       { "prop": "compressorSurgeLevel", "label": "离心压缩机旋转失速风险", "options": [
         { "value": 0, "label": "低：无失速特性" },
         { "value": 1, "label": "中：有失速特性，运行限制到位" },
@@ -426,7 +438,7 @@ export default {
         { "value": 0, "label": "否" }, { "value": 1, "label": "是" }
       ] },
       { "prop": "dynamicViscosity", "label": "动力粘度系数(Pa·s)", "readonly": true, "numeric": true, "integerDigits": 16, "fractionDigits": 8 },
-      { "prop": "thermowellType", "label": "热套管类型", "readonly": true, "options": [
+      { "prop": "thermowellType", "label": "热套管类型", "readonly": true, "rule": "设备编号末尾为MT或YT时识别为温度测量类热电偶套管。", "options": [
         { "value": 0, "label": "直型" }, { "value": 1, "label": "锥型" }, { "value": 2, "label": "台阶型" }
       ] },
       { "prop": "thermowellSchedule", "label": "热套管母管Sch", "readonly": true, "numeric": true, "integerDigits": 16, "fractionDigits": 8 },
@@ -443,8 +455,8 @@ export default {
       { "prop": "thermowellInnerDiameter", "label": "内孔直径(mm)", "readonly": true, "numeric": true, "integerDigits": 16, "fractionDigits": 8 },
       { "prop": "thermowellConeBaseDiameter", "label": "锥形底座外径(mm)", "readonly": true, "numeric": true, "integerDigits": 16, "fractionDigits": 8 },
       { "prop": "thermowellConeTipDiameter", "label": "锥形尖端外径(mm)", "readonly": true, "numeric": true, "integerDigits": 16, "fractionDigits": 8 },
-      { "prop": "thermowellStepLargeSectionLength", "label": "台阶型最大直径段长(m)", "readonly": true, "numeric": true, "integerDigits": 16, "fractionDigits": 8 },
-      { "prop": "thermowellStepSmallSectionLength", "label": "台阶型较小直径段长(m)", "readonly": true, "numeric": true, "integerDigits": 16, "fractionDigits": 8 }
+      { "prop": "thermowellStepLargeSectionLength", "label": "台阶型最大直径段长L1(m)", "rule": "用户录入台阶型热电偶套管的大直径段长度L1，供TM04台阶型几何计算使用。", "numeric": true, "integerDigits": 16, "fractionDigits": 8 },
+      { "prop": "thermowellStepSmallSectionLength", "label": "台阶型较小直径段长L2(m)", "rule": "用户录入台阶型热电偶套管的小直径段长度L2，供TM04台阶型几何计算使用。", "numeric": true, "integerDigits": 16, "fractionDigits": 8 }
     ]
   },
   "smallBranch": {
@@ -465,9 +477,9 @@ export default {
       { "prop": "fluidDensity", "label": "介质密度ρ(kg/m³)", "numeric": true, "integerDigits": 24, "fractionDigits": 8 },
       { "prop": "soundSpeed", "label": "声速(m/s)", "numeric": true, "integerDigits": 24, "fractionDigits": 8 },
       { "prop": "dynamicViscosity", "label": "动力粘度系数(Pa·s)", "numeric": true, "integerDigits": 24, "fractionDigits": 8 },
-      { "prop": "branchInnerDiameter", "label": "支管内径(mm，自动计算并存储)", "numeric": true, "integerDigits": 24, "fractionDigits": 8, "readonly": true },
+      { "prop": "branchInnerDiameter", "label": "支管内径(mm，自动计算并存储)", "rule": "支管内径 = 支管外径 − 2 × 支管壁厚。任一输入无效时结果为空。", "numeric": true, "integerDigits": 24, "fractionDigits": 8, "readonly": true },
       { "prop": "sbcLength", "label": "支管长度(m)", "numeric": true, "integerDigits": 24, "fractionDigits": 8 },
-      { "prop": "isButtWeldBranchSeat", "label": "连接是否为对焊管座", "readonly": true, "options": [ { "value": 0, "label": "否" }, { "value": 1, "label": "是" } ] },
+      { "prop": "isButtWeldBranchSeat", "label": "连接是否为对焊管座", "rule": "根据接头型式判断是否属于对焊管座类型，结果只读。", "readonly": true, "options": [ { "value": 0, "label": "否" }, { "value": 1, "label": "是" } ] },
       { "prop": "sbcType", "label": "SBC类型", "options": [
         { "value": 0, "label": "Type 1 悬臂支管" }, { "value": 1, "label": "Type 2 同主管连续支管" },
         { "value": 2, "label": "Type 3 带中间支撑连续支管" }, { "value": 3, "label": "Type 4 跨不同主管连续支管" }
