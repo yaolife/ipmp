@@ -36,7 +36,7 @@
               </template>
             </el-table-column>
             <el-table-column v-for="field in fields" :key="field.prop" :prop="field.prop" :label="field.label"
-              :min-width="field.width || 150" align="center" header-align="center" show-overflow-tooltip :formatter="formatCell">
+              :min-width="headerMinWidth(field)" align="center" header-align="center" show-overflow-tooltip :formatter="formatCell">
               <template slot="header">
                 <span>{{ field.label }}</span>
                 <el-tooltip :content="field.rule || '来源：对应元件信息表维护；该字段没有配置单独的自动计算公式。'" placement="top" effect="dark">
@@ -180,6 +180,16 @@ export default {
         return option ? option.label : "未知类型（" + value + "）";
       }
       return value;
+    },
+    // 按表头文案长度计算最小列宽，保证表头不换行、不出现省略号
+    headerMinWidth(field) {
+      const text = String((field && field.label) || "");
+      let textWidth = 0;
+      for (let i = 0; i < text.length; i += 1) {
+        textWidth += text.charCodeAt(i) > 255 ? 14 : 8;
+      }
+      const configured = Number((field && field.width) || 150);
+      return Math.max(configured, Math.ceil(textWidth) + 56);
     },
     result(res) {
       const body = res && res.data;
@@ -351,6 +361,12 @@ export default {
 /deep/ .cud-office-table th > .cell,
 /deep/ .cud-office-table td > .cell {
   text-align: center;
+}
+/* 表头不换行、不显示省略号，配合按文案加宽的列宽完整显示标题 */
+/deep/ .cud-office-table th > .cell {
+  white-space: nowrap;
+  word-break: keep-all;
+  text-overflow: clip;
 }
 .component-count { margin-left: 8px; }
 .component-table /deep/ .component-parent-row { background: #f3f6fa; font-weight: 600; }
