@@ -249,29 +249,19 @@
 
             <el-row :gutter="8">
               <el-col :span="6" class="my-el-col">
-                <el-form-item label="管段编号:" prop="pipeSegmentNo">
+                <el-form-item label="管段编号:">
                   <el-input
-                    v-input-check="{ maxLength: 50 }"
                     v-model="detailInfo.pipeSegmentNo"
-                    placeholder="请输入"
-                    :disabled="pageType === 'view'"
-                    maxlength="50"
+                    disabled
                   ></el-input>
                 </el-form-item>
               </el-col>
-
               <el-col :span="6" class="my-el-col">
-                <el-form-item label="是否有效支撑:" prop="isEffectiveSupport">
-                  <el-select
-                    v-model="detailInfo.isEffectiveSupport"
-                    style="width: 100%"
-                    placeholder="请选择"
-                    :disabled="pageType === 'view'"
-                    clearable
-                  >
-                    <el-option label="否" :value="0"></el-option>
-                    <el-option label="是" :value="1"></el-option>
-                  </el-select>
+                <el-form-item label="是否有效支撑:">
+                  <el-input
+                    v-model="detailInfo.effectiveSupportText"
+                    disabled
+                  ></el-input>
                 </el-form-item>
               </el-col>
             </el-row>
@@ -973,7 +963,7 @@ export default {
 
         pipeSegmentNo: "",
 
-        isEffectiveSupport: null,
+        effectiveSupportText: "",
 
         flowChartNumber: "",
 
@@ -1322,9 +1312,14 @@ export default {
         if (valid) {
           this.submitLoading = true;
 
+          const formData = Object.assign({}, this.detailInfo);
+          delete formData.pipeSegmentNo;
+          delete formData.isEffectiveSupport;
+          delete formData.effectiveSupportText;
+
           api
 
-            .saveModifyFupportApi(this.detailInfo)
+            .saveModifyFupportApi(formData)
 
             .then(res => {
               if (String(res.data.code) === "0") {

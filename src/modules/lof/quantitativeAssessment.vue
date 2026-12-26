@@ -79,15 +79,15 @@
               <div class="form-row form-row-equal-4">
                 <div class="form-group">
                   <label>外径 OD (mm)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="params.od" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="params.od" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>壁厚 Thickness (mm)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="params.thickness" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="params.thickness" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>跨距 Span (m)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="params.span" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="params.span" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>支撑类型</label>
@@ -97,7 +97,7 @@
               <div class="form-row form-row-equal-4">
                 <div class="form-group">
                   <label>一阶固有频率 fn (Hz)</label>
-                  <input :disabled="params.frequencyRange != null" v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="params.fn" @input="scheduleRecalc" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="params.fn" @input="scheduleRecalc" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>X 计算值</label>
@@ -114,37 +114,37 @@
               <div class="form-row form-row-equal-4">
                 <div class="form-group">
                   <label>压力 P (MPa)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.001" v-model.number="hfa.P" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.001" v-model.number="hfa.P" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>温度 TP (℃)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="hfa.TP" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="hfa.TP" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>声速 c (m/s)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="hfa.c" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="hfa.c" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>分子量 Mw</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="hfa.Mw" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="hfa.Mw" maxlength="32">
                 </div>
               </div>
               <div class="form-row form-row-equal-4">
                 <div class="form-group">
                   <label>主管外径 Dext (mm)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="hfa.Dext" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="hfa.Dext" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>主管壁厚 T (mm)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="hfa.T" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="hfa.T" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>质量流量 Q (kg/s)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="hfa.Q" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="hfa.Q" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>流体密度 ρ (kg/m³)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="hfa.rho" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="hfa.rho" maxlength="32">
                 </div>
               </div>
               <div class="form-row form-row-2 hfa-count-row">
@@ -218,11 +218,11 @@
                   </div>
                   <div class="form-group">
                     <label>支管外径 dext (mm)</label>
-                    <input :disabled="isSmallBranch && index === 0" v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="point.branchOuterDiameter" @input="scheduleRecalc" maxlength="32">
+                    <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="point.branchOuterDiameter" @input="scheduleRecalc" maxlength="32">
                   </div>
                   <div class="form-group">
                     <label>支管壁厚 t (mm)</label>
-                    <input :disabled="isSmallBranch && index === 0" v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="point.branchThickness" @input="scheduleRecalc" maxlength="32">
+                    <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="point.branchThickness" @input="scheduleRecalc" maxlength="32">
                   </div>
                 </div>
                 <div class="parameter-subtitle">各声源到当前不连续点的距离</div>
@@ -284,7 +284,7 @@
               <div class="form-row form-row-2">
                 <div class="form-group">
                   <label>SBC 结构类型</label>
-                  <select disabled v-model.number="sbc.type" @change="scheduleRecalc">
+                  <select v-model.number="sbc.type" @change="scheduleRecalc">
                     <option :value="null" disabled>请选择</option>
                     <option :value="1">Type 1：悬臂支管</option>
                     <option :value="2">Type 2：同主管连续支管</option>
@@ -294,7 +294,7 @@
                 </div>
                 <div class="form-group">
                   <label>接头型式</label>
-                  <select disabled v-model="sbc.fitting" @change="scheduleRecalc">
+                  <select v-model="sbc.fitting" @change="scheduleRecalc">
                     <option value="" disabled>请选择</option>
                     <option v-for="item in sbcFittings" :key="item.value" :value="item.value">{{ item.label }}</option>
                   </select>
@@ -303,56 +303,56 @@
               <div class="form-row form-row-equal-4">
                 <div class="form-group">
                   <label>支管外径 d (mm)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="sbc.od" @input="scheduleRecalc" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="sbc.od" @input="scheduleRecalc" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>支管壁厚等级 Sch</label>
-                  <select disabled v-model="sbc.sbcSchedule" @change="scheduleRecalc"><option value="" disabled>请选择</option><option v-for="value in sbcSchedules" :key="value" :value="value">{{ value }}</option></select>
+                  <select v-model="sbc.sbcSchedule" @change="scheduleRecalc"><option value="" disabled>请选择</option><option v-for="value in sbcSchedules" :key="value" :value="value">{{ value }}</option></select>
                 </div>
                 <div class="form-group">
                   <label>支管总长度 L (mm)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="sbc.l" @input="scheduleRecalc" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="sbc.l" @input="scheduleRecalc" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>阀门数量</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" min="0" step="1" v-model.number="sbc.valveCount" @input="scheduleRecalc" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" min="0" step="1" v-model.number="sbc.valveCount" @input="scheduleRecalc" maxlength="32">
                 </div>
               </div>
               <div class="form-row form-row-equal-4">
                 <div class="form-group">
                   <label>主管外径 Dext (mm)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="sbc.mainOd" @input="scheduleRecalc" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="sbc.mainOd" @input="scheduleRecalc" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>主管壁厚等级 Sch</label>
-                  <select disabled v-model="sbc.mainSchedule" @change="scheduleRecalc"><option value="" disabled>请选择</option><option v-for="value in sbcSchedules" :key="value" :value="value">{{ value }}</option></select>
+                  <select v-model="sbc.mainSchedule" @change="scheduleRecalc"><option value="" disabled>请选择</option><option v-for="value in sbcSchedules" :key="value" :value="value">{{ value }}</option></select>
                 </div>
                 <div class="form-group">
                   <label>主管 LOF</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" min="0" max="1" step="0.01" v-model.number="sbc.mainLof" @input="scheduleRecalc" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" min="0" max="1" step="0.01" v-model.number="sbc.mainLof" @input="scheduleRecalc" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>支管在主管上的位置</label>
-                  <select disabled v-model="sbc.location" @change="scheduleRecalc">
+                  <select v-model="sbc.location" @change="scheduleRecalc">
                     <option value="" disabled>请选择</option><option value="valve">阀门/变径/弯头/三通附近 ±10D</option><option value="mid_span">跨中</option><option value="partial_support">部分限位支撑 ±2D</option><option value="fixed_support">固定支撑 ±2D</option>
                   </select>
                 </div>
               </div>
               <div class="form-row form-row-2">
-                <div class="form-group"><label>ANSI 900 及以上阀门</label><select disabled v-model="sbc.ansi900plus" @change="scheduleRecalc"><option :value="null" disabled>请选择</option><option :value="false">否</option><option :value="true">是</option></select></div>
+                <div class="form-group"><label>ANSI 900 及以上阀门</label><select v-model="sbc.ansi900plus" @change="scheduleRecalc"><option :value="null" disabled>请选择</option><option :value="false">否</option><option :value="true">是</option></select></div>
               </div>
               <div v-if="sbc.type === 2 || sbc.type === 3" class="form-row form-row-equal-4">
-                <div class="form-group"><label>第一侧/第一跨长度 (mm)</label><input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="sbc.firstSpanLength" @input="scheduleRecalc" maxlength="32"></div>
-                <div class="form-group"><label>第二侧/后续跨长度 (mm)</label><input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="sbc.subSpanLength" @input="scheduleRecalc" maxlength="32"></div>
-                <div v-if="sbc.type === 2" class="form-group"><label>第二侧阀门数</label><input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" min="0" step="1" v-model.number="sbc.sideBValveCount" @input="scheduleRecalc" maxlength="32"></div>
+                <div class="form-group"><label>第一侧/第一跨长度 (mm)</label><input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="sbc.firstSpanLength" @input="scheduleRecalc" maxlength="32"></div>
+                <div class="form-group"><label>第二侧/后续跨长度 (mm)</label><input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="sbc.subSpanLength" @input="scheduleRecalc" maxlength="32"></div>
+                <div v-if="sbc.type === 2" class="form-group"><label>第二侧阀门数</label><input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" min="0" step="1" v-model.number="sbc.sideBValveCount" @input="scheduleRecalc" maxlength="32"></div>
                 <template v-if="sbc.type === 3">
-                  <div class="form-group"><label>第一跨有未支撑质量</label><select disabled v-model="sbc.hasMass" @change="scheduleRecalc"><option :value="null" disabled>请选择</option><option :value="true">是</option><option :value="false">否</option></select></div>
-                  <div class="form-group"><label>后续跨有未支撑质量</label><select disabled v-model="sbc.hasMassSub" @change="scheduleRecalc"><option :value="null" disabled>请选择</option><option :value="true">是</option><option :value="false">否</option></select></div>
+                  <div class="form-group"><label>第一跨有未支撑质量</label><select v-model="sbc.hasMass" @change="scheduleRecalc"><option :value="null" disabled>请选择</option><option :value="true">是</option><option :value="false">否</option></select></div>
+                  <div class="form-group"><label>后续跨有未支撑质量</label><select v-model="sbc.hasMassSub" @change="scheduleRecalc"><option :value="null" disabled>请选择</option><option :value="true">是</option><option :value="false">否</option></select></div>
                 </template>
               </div>
               <div v-if="sbc.type === 4" class="form-row form-row-2">
-                <div class="form-group"><label>端部 A 长度 (mm)</label><input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="sbc.endALength" @input="scheduleRecalc" maxlength="32"></div>
-                <div class="form-group"><label>端部 B 长度 (mm)</label><input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="sbc.endBLength" @input="scheduleRecalc" maxlength="32"></div>
+                <div class="form-group"><label>端部 A 长度 (mm)</label><input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="sbc.endALength" @input="scheduleRecalc" maxlength="32"></div>
+                <div class="form-group"><label>端部 B 长度 (mm)</label><input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="sbc.endBLength" @input="scheduleRecalc" maxlength="32"></div>
               </div>
               <div class="result-box mt-12">
                 <div class="result-item" @click="openSbcMetric('lofGeom')"><div class="label">LOF_GEOM</div><div class="value">{{ fmt(sbcResult.lofGeom, 3) }}</div></div>
@@ -379,29 +379,29 @@
               <div class="form-row form-row-2">
                 <div class="form-group">
                   <label>压力 P (MPa)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="thermo.P" @input="scheduleRecalc" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="thermo.P" @input="scheduleRecalc" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>温度 TP (℃)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="thermo.TP" @input="scheduleRecalc" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="thermo.TP" @input="scheduleRecalc" maxlength="32">
                 </div>
               </div>
               <div class="form-row form-row-equal-4">
                 <div class="form-group">
                   <label>外径 Dext (mm)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="thermo.Dext" @input="scheduleRecalc" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="thermo.Dext" @input="scheduleRecalc" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>壁厚 T (mm)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="thermo.T" @input="scheduleRecalc" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="thermo.T" @input="scheduleRecalc" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>Sch 等级</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="thermo.Sch" @input="scheduleRecalc" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="thermo.Sch" @input="scheduleRecalc" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>开孔补强情况</label>
-                  <select disabled v-model="thermo.reinforcement" @change="scheduleRecalc">
+                  <select v-model="thermo.reinforcement" @change="scheduleRecalc">
                     <option value="" disabled>请选择</option>
                     <option value="不带补强">不带补强</option>
                     <option value="带90°间隔补强">带90°间隔补强</option>
@@ -411,22 +411,22 @@
               <div class="form-row form-row-3">
                 <div class="form-group">
                   <label>流体密度 ρf (kg/m³)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.001" v-model.number="thermo.rhoF" @input="scheduleRecalc" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.001" v-model.number="thermo.rhoF" @input="scheduleRecalc" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>流速 v (m/s)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.001" v-model.number="thermo.v" @input="scheduleRecalc" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.001" v-model.number="thermo.v" @input="scheduleRecalc" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>粘度 μ (Pa·s)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.000001" v-model.number="thermo.mu" @input="scheduleRecalc" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.000001" v-model.number="thermo.mu" @input="scheduleRecalc" maxlength="32">
                 </div>
               </div>
               <div class="divider"></div>
               <div class="form-row form-row-2">
                 <div class="form-group">
                   <label>套管类型</label>
-                  <select disabled v-model="thermo.twType" @change="scheduleRecalc">
+                  <select v-model="thermo.twType" @change="scheduleRecalc">
                     <option value="" disabled>请选择</option>
                     <option value="straight">直型</option>
                     <option value="tapered">锥型</option>
@@ -435,58 +435,59 @@
                 </div>
                 <div class="form-group">
                   <label>支撑点到尖端长度 Ltw (m)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.001" v-model.number="thermo.Ltw" @input="scheduleRecalc" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.001" v-model.number="thermo.Ltw" @input="scheduleRecalc" maxlength="32">
                 </div>
               </div>
               <div class="form-row form-row-3">
                 <div class="form-group">
                   <label>内孔直径 dtw (mm)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="thermo.dtw" @input="scheduleRecalc" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="thermo.dtw" @input="scheduleRecalc" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>杨氏模量 Etw (Pa)</label>
-                  <input type="number" :value="thermo.Etw" disabled>
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number"
+                    v-model.number="thermo.Etw" @input="scheduleRecalc" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>套管材料密度 ρtw (kg/m³)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="thermo.rhoTw" @input="scheduleRecalc" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="thermo.rhoTw" @input="scheduleRecalc" maxlength="32">
                 </div>
               </div>
               <div v-if="thermo.twType === 'straight'" class="form-row form-row-2">
                 <div class="form-group">
                   <label>直型外径 Dtw (mm)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="thermo.Dtw" @input="scheduleRecalc" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="thermo.Dtw" @input="scheduleRecalc" maxlength="32">
                 </div>
               </div>
               <div v-if="thermo.twType === 'tapered'" class="form-row form-row-3">
                 <div class="form-group">
                   <label>底座外径 D1 (mm)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="thermo.D1" @input="scheduleRecalc" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="thermo.D1" @input="scheduleRecalc" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>尖端外径 D2 (mm)</label>
-                  <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="thermo.D2" @input="scheduleRecalc" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="thermo.D2" @input="scheduleRecalc" maxlength="32">
                 </div>
               </div>
               <div v-if="thermo.twType === 'stepped'">
                 <div class="form-row form-row-3">
                   <div class="form-group">
                     <label>底座外径 D1 (mm)</label>
-                    <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="thermo.D1" @input="scheduleRecalc" maxlength="32">
+                    <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="thermo.D1" @input="scheduleRecalc" maxlength="32">
                   </div>
                   <div class="form-group">
                     <label>尖端外径 D2 (mm)</label>
-                    <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="thermo.D2" @input="scheduleRecalc" maxlength="32">
+                    <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="thermo.D2" @input="scheduleRecalc" maxlength="32">
                   </div>
                 </div>
                 <div class="form-row form-row-2">
                   <div class="form-group">
                     <label>大直径段长度 L1 (m)</label>
-                    <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.001" v-model.number="thermo.L1" @input="scheduleRecalc" maxlength="32">
+                    <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.001" v-model.number="thermo.L1" @input="scheduleRecalc" maxlength="32">
                   </div>
                   <div class="form-group">
                     <label>小直径段长度 L2 (m)</label>
-                    <input disabled v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.001" v-model.number="thermo.L2" @input="scheduleRecalc" maxlength="32">
+                    <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.001" v-model.number="thermo.L2" @input="scheduleRecalc" maxlength="32">
                   </div>
                 </div>
               </div>
@@ -535,8 +536,8 @@
               </div>
               <div class="section-title">死支管涡激</div>
               <div class="form-row form-row-equal-4">
-                <div class="form-group"><label>死支管外径 (mm)</label><input :disabled="isSmallBranch" v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="other.deadBranch.branchDiameter" @input="scheduleRecalc" maxlength="32"></div>
-                <div class="form-group"><label>死支管长度 (m)</label><input :disabled="isSmallBranch" v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="other.deadBranch.branchLength" @input="scheduleRecalc" maxlength="32"></div>
+                <div class="form-group"><label>死支管外径 (mm)</label><input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="other.deadBranch.branchDiameter" @input="scheduleRecalc" maxlength="32"></div>
+                <div class="form-group"><label>死支管长度 (m)</label><input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" v-model.number="other.deadBranch.branchLength" @input="scheduleRecalc" maxlength="32"></div>
                 <div class="form-group"><label>雷诺数 Re（自动）</label><input type="number" :value="other.deadBranch.reynolds" readonly></div>
                 <div class="form-group"><label>临界管径 dcrit (mm)（自动）</label><input type="number" :value="other.deadBranch.criticalDiameter" readonly></div>
                 <div class="form-group"><label>频率比 Fe/Fs（自动）</label><input type="number" step="0.001" :value="other.deadBranch.frequencyRatio" readonly></div>
@@ -1177,8 +1178,49 @@ export default {
               : point.distance
           }))
         },
-        sbc: detailSbc(this.currentSegment || {}),
-        thermowell: detailThermowell(this.currentSegment || {}),
+        sbc: {
+          type: this.sbc.type,
+          outerDiameter: this.sbc.od,
+          thickness: this.sbc.thickness,
+          cantileverLength: this.sbc.l,
+          supportSpacing: this.sbc.supportSpacing,
+          fitting: this.sbc.fitting,
+          sbcSchedule: this.sbc.sbcSchedule,
+          mainSchedule: this.sbc.mainSchedule,
+          valveCount: this.sbc.valveCount,
+          mainOuterDiameter: this.sbc.mainOd,
+          mainLof: this.sbc.mainLof,
+          location: this.sbc.location,
+          ansi900plus: this.sbc.ansi900plus,
+          firstSpanLength: this.sbc.firstSpanLength,
+          subSpanLength: this.sbc.subSpanLength,
+          sideBValveCount: this.sbc.sideBValveCount,
+          hasMass: this.sbc.hasMass,
+          hasMassSub: this.sbc.hasMassSub,
+          endALength: this.sbc.endALength,
+          endBLength: this.sbc.endBLength
+        },
+        thermowell: {
+          pressure: this.thermo.P,
+          temperature: this.thermo.TP,
+          outerDiameter: this.thermo.Dext,
+          thickness: this.thermo.T,
+          schedule: this.thermo.Sch,
+          reinforcement: this.thermo.reinforcement,
+          fluidDensity: this.thermo.rhoF,
+          velocity: this.thermo.v,
+          viscosity: this.thermo.mu,
+          type: this.thermo.twType,
+          length: this.thermo.Ltw,
+          boreDiameter: this.thermo.dtw,
+          youngModulus: this.thermo.Etw,
+          materialDensity: this.thermo.rhoTw,
+          outerDiameterStraight: this.thermo.Dtw,
+          baseDiameter: this.thermo.D1,
+          tipDiameter: this.thermo.D2,
+          largeSectionLength: this.thermo.L1,
+          smallSectionLength: this.thermo.L2
+        },
         reciprocating: Object.assign({}, this.other.reciprocating),
         rotatingStall: Object.assign({}, this.other.rotatingStall),
         deadBranch: Object.assign({}, this.other.deadBranch, {
@@ -1283,7 +1325,6 @@ export default {
         this.$message.warning("请选择管段");
         return;
       }
-      this.applyMaintainedSpecialFields(this.currentSegment);
       const isCurrent = this.captureSegmentRequest("evaluation");
       const payload = JSON.parse(JSON.stringify(this.buildPayload()));
       this.evaluating = true;
@@ -1309,7 +1350,6 @@ export default {
         return;
       }
       if (this.saving) return;
-      this.applyMaintainedSpecialFields(this.currentSegment);
       const isCurrent = this.captureSegmentRequest("save");
       const payload = JSON.parse(JSON.stringify(this.buildPayload()));
       this.saving = true;

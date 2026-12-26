@@ -140,9 +140,7 @@
               min-width="120"
             >
               <template slot-scope="scope">
-                <span v-if="scope.row.isEffectiveSupport === 0">否</span>
-                <span v-else-if="scope.row.isEffectiveSupport === 1">是</span>
-                <span v-else>-</span>
+                <span>{{ scope.row.effectiveSupportText || "-" }}</span>
               </template>
             </el-table-column>
             <el-table-column

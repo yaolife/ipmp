@@ -108,7 +108,7 @@
           <div>
             <div class="card">
               <div class="card-header">
-                <div class="card-title">C1~C4 工况因子（只读）</div>
+                <div class="card-title">C1~C4 工况因子</div>
               </div>
               <div class="card-body">
                 <div class="form-row">
@@ -116,11 +116,15 @@
                     class="form-group"
                     v-for="item in conditions"
                     :key="item.id"
-                    style="cursor: pointer"
-                    @click="openConditionDrawer(item)"
                   >
                     <label>{{ item.id.toUpperCase() }}：{{ item.name }}</label>
-                    <input type="text" :value="conditionText(item)" readonly style="cursor: pointer">
+                    <select v-model.number="conditionOverrides[item.id]" @change="onConditionOverrideChange">
+                      <option :value="null">自动带出 / 未填写</option>
+                      <option :value="0">低</option>
+                      <option :value="1">中</option>
+                      <option :value="2">高</option>
+                    </select>
+                    <div class="help-text">{{ conditionText(item) }}</div>
                   </div>
                 </div>
                 <div class="help-text mt-12">
@@ -328,6 +332,7 @@ export default {
       segments: [],
       segmentId: "",
       assessmentType: "new",
+      conditionOverrides: { c1: null, c2: null, c3: null, c4: null },
       currentSegment: null,
       mainLof: null,
       result: emptyResult(),
@@ -536,9 +541,11 @@ export default {
       return (reasons[id] || "后端规则自动判定") + "，自动评分 " + value;
     },
     conditionText(item) {
-      const score = (this.result.conditionScores || {})[item.id];
+      const override = this.conditionOverrides[item.id];
+      const score = override == null ? (this.result.conditionScores || {})[item.id] : Number(override) + 1;
       if (score == null || score === "") return "来源：" + item.source;
-      return score + "（来源：" + item.source + "）";
+      const labels = { 1: "低", 2: "中", 3: "高" };
+      return labels[Number(score)] + (override == null ? "（自动）" : "（手动）") + "；来源：" + item.source;
     },
     remarksText(remarks) {
       if (!remarks) return "-";
@@ -551,11 +558,11 @@ export default {
     buildPayload() {
       const manualScores = {};
       const remarks = {};
-      const auto = this.result.autoScores || {};
       const manual = this.result.manualScores || {};
       const remarkMap = this.result.remarks || {};
       this.incentives.forEach(item => {
-        if (manual[item.id] != null && Number(manual[item.id]) !== Number(auto[item.id])) {
+        // 即使手工值恰好等于自动评分，也必须提交，自动评分可能只是缺参时的占位低档。
+        if (manual[item.id] != null) {
           manualScores[item.id] = Number(manual[item.id]);
         }
         if (remarkMap[item.id]) remarks[item.id] = remarkMap[item.id];
@@ -564,9 +571,18 @@ export default {
         segmentId: this.segmentId,
         assessmentType: this.assessmentType
       };
+      const conditionScores = {};
+      this.conditions.forEach(item => {
+        const value = this.conditionOverrides[item.id];
+        if (value != null && value !== "") conditionScores[item.id] = Number(value);
+      });
+      if (Object.keys(conditionScores).length) payload.conditionScores = conditionScores;
       if (Object.keys(manualScores).length) payload.manualScores = manualScores;
       if (Object.keys(remarks).length) payload.remarks = remarks;
       return payload;
+    },
+    onConditionOverrideChange() {
+      this.invalidateEvaluationResult();
     },
     applyResult(data) {
       const next = emptyResult();
@@ -593,6 +609,7 @@ export default {
       this.invalidateSegmentRequests();
       const isCurrent = this.captureSegmentRequest("segmentDetail");
       this.currentSegment = this.segments.find(item => item.id === id) || null;
+      this.conditionOverrides = { c1: null, c2: null, c3: null, c4: null };
       this.applyResult(null);
       this.history = [];
       this.historyTotal = 0;
