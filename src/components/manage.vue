@@ -1518,6 +1518,15 @@ export default {
   display: none;
 }
 
+/* 菜单展开/收起箭头方向：收起朝上，展开朝下 */
+.left-menu /deep/ .el-submenu > .el-submenu__title .el-submenu__icon-arrow {
+  transform: rotateZ(180deg);
+}
+
+.left-menu /deep/ .el-submenu.is-opened > .el-submenu__title .el-submenu__icon-arrow {
+  transform: rotateZ(0deg);
+}
+
 .left-menu /deep/ .el-submenu .el-submenu .el-submenu__title {
   padding-left: 40px !important;
 }
