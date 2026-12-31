@@ -585,6 +585,8 @@ export const lang = {
   screen_stress_analysis: 'Stress Analysis',
   screen_stress_select: 'Stress Mode',
   screen_working_condition: 'Load Case',
+  screen_camera: 'Camera',
+  screen_back_factory: 'Back to Plant',
   screen_tab_basic: 'Basic Info',
   screen_tab_maintenance: 'Maintenance',
   screen_tab_related: 'Related Data',

@@ -6,19 +6,13 @@
         <span>{{ $t("lang.screen_online_count", { count: onlineUser }) }}</span>
       </div>
       <button type="button" class="scene-admin-btn" @click="$emit('admin')">
-        <i
-          class="scene-admin-icon"
-          :style="{
-            WebkitMaskImage: 'url(' + adminEntryIcon + ')',
-            maskImage: 'url(' + adminEntryIcon + ')'
-          }"
-        ></i>
+        <img class="scene-admin-icon" :src="adminIcon" alt="" />
         <span>{{ $t("lang.screen_admin_entry") }}</span>
       </button>
     </div>
 
     <div class="scene-control-main">
-      <div class="scene-panel">
+      <div class="scene-control-body" :class="{ 'is-stress': stressEnabled }">
         <div class="scene-mode-tabs">
           <button
             type="button"
@@ -38,87 +32,120 @@
           </button>
         </div>
 
-        <label class="scene-stress-toggle">
-          <input
-            type="checkbox"
-            :checked="stressEnabled"
-            @change="onToggleStress($event.target.checked)"
-          />
-          <span class="scene-check-box" :class="{ checked: stressEnabled }"></span>
-          <span>{{ $t("lang.screen_stress_analysis") }}</span>
-        </label>
+        <div class="scene-panel" :class="{ 'is-stress': stressEnabled }">
+          <label class="scene-stress-toggle">
+            <input
+              type="checkbox"
+              :checked="stressEnabled"
+              @change="onToggleStress($event.target.checked)"
+            />
+            <span class="scene-check-box" :class="{ checked: stressEnabled }"></span>
+            <img class="scene-stress-icon" :src="stressIcon" alt="" />
+            <span>{{ $t("lang.screen_stress_analysis") }}</span>
+          </label>
 
-        <div class="scene-stress-block" v-show="stressEnabled">
-          <div class="scene-field-label">{{ $t("lang.screen_stress_select") }}</div>
-          <div class="scene-stress-modes">
-            <button
-              v-for="mode in stressModes"
-              :key="mode"
-              type="button"
-              class="scene-stress-mode"
-              :class="{ active: stressMode === mode }"
-              @click="onSelectStressMode(mode)"
-            >
-              {{ mode }}
-            </button>
-          </div>
+          <div class="scene-stress-block" v-show="stressEnabled">
+            <div class="scene-stress-main">
+              <div class="scene-field-label">{{ $t("lang.screen_stress_select") }}</div>
+              <div class="scene-stress-modes">
+                <button
+                  v-for="mode in stressModes"
+                  :key="mode"
+                  type="button"
+                  class="scene-stress-mode"
+                  :class="{ active: stressMode === mode }"
+                  @click="onSelectStressMode(mode)"
+                >
+                  {{ mode }}
+                </button>
+              </div>
 
-          <div class="scene-field-label">{{ $t("lang.screen_working_condition") }}</div>
-          <div class="scene-condition" :class="{ open: conditionOpen }">
-            <button
-              type="button"
-              class="scene-condition-trigger"
-              @click="conditionOpen = !conditionOpen"
-            >
-              <span>{{ workingCondition || workingConditions[0] }}</span>
-              <i class="scene-condition-arrow"></i>
-            </button>
-            <div class="scene-condition-menu" v-show="conditionOpen">
-              <button
-                v-for="item in workingConditions"
-                :key="item"
-                type="button"
-                class="scene-condition-option"
-                :class="{ active: workingCondition === item }"
-                @click="onSelectCondition(item)"
-              >
-                {{ item }}
-              </button>
+              <div class="scene-field-label">{{ $t("lang.screen_working_condition") }}</div>
+              <div class="scene-condition" :class="{ open: conditionOpen }">
+                <button
+                  type="button"
+                  class="scene-condition-trigger"
+                  @click="conditionOpen = !conditionOpen"
+                >
+                  <span>{{ workingCondition || workingConditions[0] }}</span>
+                  <i class="scene-condition-arrow"></i>
+                </button>
+                <div class="scene-condition-menu" v-show="conditionOpen">
+                  <button
+                    v-for="item in workingConditions"
+                    :key="item"
+                    type="button"
+                    class="scene-condition-option"
+                    :class="{ active: workingCondition === item }"
+                    @click="onSelectCondition(item)"
+                  >
+                    {{ item }}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="scene-legend" v-if="legendItems.length">
+              <div class="scene-legend-bar">
+                <i
+                  v-for="item in legendItems"
+                  :key="'bar-' + item.color"
+                  class="scene-legend-bar-seg"
+                  :style="{ background: item.color }"
+                ></i>
+              </div>
+              <div class="scene-legend-labels">
+                <div
+                  class="scene-legend-item"
+                  v-for="item in legendItems"
+                  :key="item.color + item.label"
+                >
+                  <span>{{ item.label }}</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <div class="scene-legend" v-if="stressEnabled && legendItems.length">
-        <div class="scene-legend-bar">
-          <i
-            v-for="item in legendItems"
-            :key="'bar-' + item.color"
-            class="scene-legend-bar-seg"
-            :style="{ background: item.color }"
-          ></i>
-        </div>
-        <div class="scene-legend-labels">
-          <div
-            class="scene-legend-item"
-            v-for="item in legendItems"
-            :key="item.color + item.label"
+        <div class="scene-floor-list">
+          <button
+            v-for="floor in floorOptions"
+            :key="floor"
+            type="button"
+            class="scene-floor-item"
+            :class="{ active: currentFloor === floor }"
+            @click="onSelectFloor(floor)"
           >
-            <span>{{ item.label }}</span>
-          </div>
+            {{ floor }}
+          </button>
         </div>
       </div>
 
-      <div class="scene-floor-list">
+      <div class="scene-tool-bar">
         <button
-          v-for="floor in floorOptions"
-          :key="floor"
           type="button"
-          class="scene-floor-item"
-          :class="{ active: currentFloor === floor }"
-          @click="onSelectFloor(floor)"
+          class="scene-tool-btn"
+          :title="$t('lang.screen_camera')"
+          @click="onCameraClick"
         >
-          {{ floor }}
+          <img class="scene-tool-icon is-camera" :src="cameraIcon" alt="" />
+        </button>
+        <button
+          type="button"
+          class="scene-tool-btn"
+          :class="{ active: true }"
+          :title="isGlobalView ? $t('lang.screen_global_mode') : $t('lang.screen_roam_mode')"
+          @click="onSwitchMode(!isGlobalView)"
+        >
+          <img class="scene-tool-icon is-view" :src="viewModeIcon" alt="" />
+        </button>
+        <button
+          type="button"
+          class="scene-tool-btn"
+          :title="$t('lang.screen_back_factory')"
+          @click="onBackFactory"
+        >
+          <img class="scene-tool-icon is-back" :src="backFactoryIcon" alt="" />
         </button>
       </div>
     </div>
@@ -126,16 +153,22 @@
 </template>
 
 <script>
-import adminEntryIcon from "@/assets/img/admin-entry.png";
+import stressIcon from "@/assets/img/screen/stress-analysis.png";
+import cameraIcon from "@/assets/img/screen/camera.png";
+import viewModeIcon from "@/assets/img/screen/view-mode.png";
+import backFactoryIcon from "@/assets/img/screen/back-factory.png";
+import adminIcon from "@/assets/img/screen/admin.png";
 
 const GLOBAL_FLOORS = ["全部", "28.2m", "20.2m", "16.2m", "11.2m", "6.2m", "0.2m"];
 const ROAM_FLOORS = ["28.2m", "20.2m", "16.2m", "11.2m", "6.2m", "0.2m"];
-const STRESS_MODES = ["全局应力", "应力比", "计算应力"];
+const STRESS_MODES = ["计算应力", "许用应力", "应力比"];
 const WORKING_CONDITIONS = ["一次应力", "二次应力"];
 const LEGEND_COLORS = ["#ff3b30", "#ff9500", "#ffcc00", "#34c759", "#5ac8fa", "#007aff"];
 const NONE_CONDITION = "无";
 const DEFAULT_STRESS_MODE = "计算应力";
 const DEFAULT_CONDITION = "一次应力";
+const DEFAULT_GLOBAL_FLOOR = "全部";
+const DEFAULT_ROAM_FLOOR = "0.2m";
 
 function extractFloorNumber(value) {
   const text = String(value == null ? "" : value).trim();
@@ -172,6 +205,20 @@ function matchFloorLabel(value, options) {
   return bestDiff <= 0.35 ? best : "";
 }
 
+function normalizeViewMode(value) {
+  const text = String(value == null ? "" : value)
+    .replace(/^["']+|["']+$/g, "")
+    .trim()
+    .toLowerCase();
+  if (text === "global" || text === "全局" || text === "全局模式" || text === "全局视角") {
+    return "global";
+  }
+  if (text === "roam" || text === "漫游" || text === "漫游模式" || text === "漫游视角") {
+    return "roam";
+  }
+  return "";
+}
+
 export default {
   name: "SceneControlPanel",
   props: {
@@ -192,10 +239,14 @@ export default {
   },
   data() {
     return {
-      adminEntryIcon: adminEntryIcon,
+      stressIcon: stressIcon,
+      cameraIcon: cameraIcon,
+      viewModeIcon: viewModeIcon,
+      backFactoryIcon: backFactoryIcon,
+      adminIcon: adminIcon,
       isGlobalView: true,
-      globalLevel: "全部",
-      roamLevel: "28.2m",
+      globalLevel: DEFAULT_GLOBAL_FLOOR,
+      roamLevel: DEFAULT_ROAM_FLOOR,
       stressEnabled: false,
       stressMode: DEFAULT_STRESS_MODE,
       workingCondition: DEFAULT_CONDITION,
@@ -239,11 +290,25 @@ export default {
   },
   mounted() {
     document.addEventListener("click", this.onDocumentClick);
+    this.bindUeEvents();
   },
   beforeDestroy() {
     document.removeEventListener("click", this.onDocumentClick);
+    this.unbindUeEvents();
   },
   methods: {
+    bindUeEvents() {
+      const ps = this.$pixelStream;
+      if (!ps) return;
+      ps.on(ps.EVENTS.UE_SWITCH_VIEW, this.onUeSwitchView);
+      ps.on(ps.EVENTS.ROAM_HEIGHT, this.onRoamHeight);
+    },
+    unbindUeEvents() {
+      const ps = this.$pixelStream;
+      if (!ps) return;
+      ps.off(ps.EVENTS.UE_SWITCH_VIEW, this.onUeSwitchView);
+      ps.off(ps.EVENTS.ROAM_HEIGHT, this.onRoamHeight);
+    },
     applyEngineState(state) {
       const payload =
         this.$pixelStream && this.$pixelStream.normalizeCurrentStatePayload
@@ -274,6 +339,17 @@ export default {
         this.stressThreshold = payload.StressThreshold.slice();
       }
     },
+    onUeSwitchView(data) {
+      const mode = normalizeViewMode(data);
+      if (mode === "global") this.isGlobalView = true;
+      if (mode === "roam") this.isGlobalView = false;
+    },
+    onRoamHeight(data) {
+      const floor = matchFloorLabel(data, ROAM_FLOORS);
+      if (!floor) return;
+      this.isGlobalView = false;
+      this.roamLevel = floor;
+    },
     onDocumentClick(e) {
       if (!this.conditionOpen) return;
       const root = this.$el;
@@ -287,7 +363,15 @@ export default {
       if (this.isGlobalView === isGlobal) return;
       this.isGlobalView = isGlobal;
       this.conditionOpen = false;
-      this.$pixelStream.sendSetGlobalView(isGlobal);
+      if (isGlobal) {
+        this.globalLevel = DEFAULT_GLOBAL_FLOOR;
+        this.$pixelStream.sendSetGlobalView(true);
+        this.$pixelStream.sendSetGlobalLevel(DEFAULT_GLOBAL_FLOOR);
+        return;
+      }
+      this.roamLevel = DEFAULT_ROAM_FLOOR;
+      this.$pixelStream.sendSetGlobalView(false);
+      this.$pixelStream.sendSetRoamLevel(DEFAULT_ROAM_FLOOR);
     },
     onToggleStress(checked) {
       this.stressEnabled = !!checked;
@@ -325,6 +409,12 @@ export default {
       }
       this.roamLevel = floor;
       this.$pixelStream.sendSetRoamLevel(floor);
+    },
+    onCameraClick() {
+      this.$pixelStream.sendCamera();
+    },
+    onBackFactory() {
+      this.$pixelStream.sendReturnFactory();
     }
   }
 };
@@ -346,16 +436,19 @@ export default {
 }
 .scene-control-top,
 .scene-control-main,
+.scene-control-body,
 .scene-panel,
 .scene-legend,
 .scene-floor-list,
+.scene-tool-bar,
 .scene-admin-btn,
 .scene-mode-tab,
 .scene-stress-toggle,
 .scene-stress-mode,
 .scene-condition-trigger,
 .scene-condition-option,
-.scene-floor-item {
+.scene-floor-item,
+.scene-tool-btn {
   pointer-events: auto;
 }
 .scene-control-top {
@@ -404,37 +497,31 @@ export default {
   appearance: none;
 }
 .scene-admin-icon {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
+  display: block;
+  width: 18px;
+  height: 18px;
   margin-right: 6px;
   flex-shrink: 0;
-  background-color: #84deff;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  mask-position: center;
-  -webkit-mask-size: contain;
-  mask-size: contain;
 }
 .scene-control-main {
   display: flex;
   align-items: flex-start;
   gap: 8px;
 }
-.scene-panel {
-  box-sizing: border-box;
+.scene-control-body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
   width: 248px;
-  padding: 10px 12px 12px;
-  background: rgba(8, 28, 48, 0.82);
-  border: 1px solid rgba(73, 234, 252, 0.55);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+.scene-control-body.is-stress {
+  width: 340px;
 }
 .scene-mode-tabs {
   display: flex;
   width: 100%;
   height: 32px;
-  margin-bottom: 12px;
   border: 1px solid rgba(73, 234, 252, 0.45);
   overflow: hidden;
 }
@@ -449,15 +536,24 @@ export default {
   outline: none;
 }
 .scene-mode-tab.active {
-  background: #1aa7c8;
-  color: #ffffff;
+  border: 1px solid #31536b;
+  background: #5edbf7;
+  box-shadow: 0 8px 24px 0 rgba(0, 10, 23, 0.22);
+  color: #0b2433;
   font-weight: 700;
+}
+.scene-panel {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px 12px;
+  background: rgba(8, 28, 48, 0.82);
+  border: 1px solid rgba(73, 234, 252, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 .scene-stress-toggle {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 10px;
   font-size: 14px;
   cursor: pointer;
   user-select: none;
@@ -491,23 +587,42 @@ export default {
   border-left: 0;
   transform: rotate(45deg);
 }
+.scene-stress-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.scene-stress-block {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin-top: 10px;
+}
+.scene-stress-main {
+  flex: 1;
+  min-width: 0;
+}
 .scene-field-label {
-  margin: 8px 0 6px;
+  margin: 0 0 6px;
   color: rgba(255, 255, 255, 0.82);
   font-size: 13px;
 }
 .scene-stress-modes {
   display: flex;
+  flex-direction: column;
   gap: 6px;
+  margin-bottom: 10px;
 }
 .scene-stress-mode {
-  flex: 1;
+  width: 100%;
   height: 28px;
-  padding: 0 4px;
+  padding: 0 8px;
   border: 1px solid rgba(73, 234, 252, 0.4);
   background: rgba(10, 32, 52, 0.9);
   color: rgba(255, 255, 255, 0.86);
   font-size: 12px;
+  text-align: left;
   cursor: pointer;
   outline: none;
 }
@@ -574,10 +689,8 @@ export default {
   display: flex;
   align-items: stretch;
   gap: 8px;
-  min-height: 148px;
-  padding: 10px 8px;
-  background: rgba(8, 28, 48, 0.82);
-  border: 1px solid rgba(73, 234, 252, 0.55);
+  min-width: 86px;
+  padding: 4px 0 0;
 }
 .scene-legend-bar {
   display: flex;
@@ -606,6 +719,7 @@ export default {
 .scene-floor-list {
   box-sizing: border-box;
   width: 72px;
+  align-self: flex-end;
   padding: 6px 0;
   background: rgba(8, 20, 34, 0.88);
   border: 1px solid rgba(73, 234, 252, 0.35);
@@ -622,11 +736,50 @@ export default {
   outline: none;
 }
 .scene-floor-item.active {
-  background: rgba(26, 167, 200, 0.9);
-  color: #ffffff;
+  color: #f5c542;
   font-weight: 700;
 }
 .scene-floor-item:hover {
   background: rgba(73, 234, 252, 0.16);
+}
+.scene-tool-bar {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 6px;
+  background: rgba(8, 20, 34, 0.88);
+  border: 1px solid rgba(73, 234, 252, 0.35);
+}
+.scene-tool-btn {
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+}
+.scene-tool-btn.active {
+  border: 1px solid #31536b;
+  background: #5edbf7;
+  box-shadow: 0 8px 24px 0 rgba(0, 10, 23, 0.22);
+}
+.scene-tool-icon {
+  display: block;
+}
+.scene-tool-icon.is-camera,
+.scene-tool-icon.is-view {
+  width: 24px;
+  height: 24px;
+}
+.scene-tool-icon.is-back {
+  width: 17px;
+  height: 15px;
 }
 </style>

@@ -575,6 +575,8 @@ export const lang = {
     screen_stress_analysis: "应力分析",
     screen_stress_select: "应力选择",
     screen_working_condition: "工况选择",
+    screen_camera: "摄像头",
+    screen_back_factory: "返回厂区",
     screen_tab_basic: "基本信息",
     screen_tab_maintenance: "检修信息",
     screen_tab_related: "关联数据",

@@ -29,6 +29,10 @@ export const PIXEL_STREAM_EVENT = {
   SET_ROAM_LEVEL: "SetRoamLevel",
   SET_STRESS_MODE: "SetStressMode",
   SET_STRESS_WORKING_CONDITION: "SetStressworkingCondition",
+  UE_SWITCH_VIEW: "UESwitchView",
+  ROAM_HEIGHT: "RoamHeight",
+  RETURN_FACTORY: "ReturnFactory",
+  CAMERA: "Camera",
   /** 三维页结束入口 loading 后派发，供全局浮层门控显示。 */
   SCENE_LOADED: "sceneLoaded"
 };
@@ -287,6 +291,8 @@ class PixelStreamClient {
     this.lastMenu = "";
     this.lastCurrentState = "";
     this.lastCurrentStatePayload = null;
+    this.lastUeSwitchView = "";
+    this.lastRoamHeight = "";
     this.EVENTS = PIXEL_STREAM_EVENT;
     this.MENUS = PIXEL_STREAM_MENU;
     this.STATES = PIXEL_STREAM_STATE;
@@ -364,6 +370,26 @@ class PixelStreamClient {
       setTimeout(function() {
         try {
           handler(state);
+        } catch (e) {
+          console.error("[pixelStream] listener error:", e);
+        }
+      }, 0);
+    }
+    if (event === PIXEL_STREAM_EVENT.UE_SWITCH_VIEW && this.lastUeSwitchView) {
+      const view = this.lastUeSwitchView;
+      setTimeout(function() {
+        try {
+          handler(view);
+        } catch (e) {
+          console.error("[pixelStream] listener error:", e);
+        }
+      }, 0);
+    }
+    if (event === PIXEL_STREAM_EVENT.ROAM_HEIGHT && this.lastRoamHeight) {
+      const height = this.lastRoamHeight;
+      setTimeout(function() {
+        try {
+          handler(height);
         } catch (e) {
           console.error("[pixelStream] listener error:", e);
         }
@@ -463,6 +489,12 @@ class PixelStreamClient {
       this.lastCurrentStatePayload = payload;
       this.lastCurrentState = payload.CurrentState || "";
       msg.data = payload;
+    } else if (msg.event === PIXEL_STREAM_EVENT.UE_SWITCH_VIEW) {
+      msg.data = unwrapQuoted(msg.data).toLowerCase();
+      this.lastUeSwitchView = msg.data;
+    } else if (msg.event === PIXEL_STREAM_EVENT.ROAM_HEIGHT) {
+      msg.data = unwrapQuoted(msg.data);
+      this.lastRoamHeight = msg.data;
     } else if (
       msg.event === PIXEL_STREAM_EVENT.SELECT_MESH ||
       msg.event === PIXEL_STREAM_EVENT.CANCEL_SELECTED_MESH ||
@@ -674,6 +706,14 @@ class PixelStreamClient {
       PIXEL_STREAM_EVENT.SET_STRESS_WORKING_CONDITION,
       unwrapQuoted(condition)
     );
+  }
+
+  sendReturnFactory() {
+    return this.send(PIXEL_STREAM_EVENT.RETURN_FACTORY, "");
+  }
+
+  sendCamera() {
+    return this.send(PIXEL_STREAM_EVENT.CAMERA, "");
   }
 
   sendShowCase(modelNo) {
