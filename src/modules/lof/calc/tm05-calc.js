@@ -74,7 +74,7 @@ const TM05_CALC = {};
     const tin = num(params.tin);
 
     if (rho_p <= 0) errs.push('管材密度 ρp 必须 > 0');
-    if (rho_f < 0) errs.push('流体密度 ρf 不能为负');
+    if (rho_f < 0) errs.push('介质密度 ρf 不能为负');
     if (rho_in < 0) errs.push('保温层密度 ρin 不能为负');
     if (tin < 0) errs.push('保温层厚度 tin 不能为负');
 

@@ -115,8 +115,8 @@ const FIELDS = [
   { prop: "stressConcentrationFactor", label: "应力集中系数", numeric: true },
   { prop: "fatigueLevel", label: "疲劳等级", maxLength: 128, maxBytes: 128 },
   { prop: "visualDefectStandard", label: "目视巡检缺陷参考标准", maxLength: 500, maxBytes: 500, wide: true, width: 230 },
-  { prop: "weldedBoss", label: "对焊管座", boolean: true, width: 110 },
-  { prop: "duplexSteel", label: "双相钢材料", rule: "焊缝不连续点的双相钢修正值按管道材料牌号识别结果带出；未知材料牌号时留空。", boolean: true, width: 120 }
+  { prop: "weldedBoss", label: "连接是否为对焊管座", boolean: true, width: 168 },
+  { prop: "duplexSteel", label: "管道材料是否为双相钢", rule: "焊缝不连续点的双相钢修正值按管道材料牌号识别结果带出；未知材料牌号时留空。", boolean: true, width: 180 }
 ];
 
 const UNIT_OPTIONS = [{ label: "全部", value: "" }].concat([1, 2, 3, 4, 5, 6].map(unit => ({ label: unit + "号机", value: unit })));

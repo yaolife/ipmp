@@ -1,26 +1,25 @@
 import { validateInputText } from "@/utils/inputValidation";
 // 专项详情字段与数据库显式列对应；不在这里执行全局输入校验。
 export const lofDetailFields = [
-  {"key": "twBaseDiameter", "label": "套管底座外径D1（mm）", "typ": "BigDecimal", "options": null},
-  {"key": "twTipDiameter", "label": "套管尖端外径D2（mm）", "typ": "BigDecimal", "options": null},
-  {"key": "twLargeSectionLength", "label": "套管大直径段长度L1（m）", "typ": "BigDecimal", "options": null},
-  {"key": "twSmallSectionLength", "label": "套管小直径段长度L2（m）", "typ": "BigDecimal", "options": null},
+  {"key": "twBaseDiameter", "label": "锥形底座外径D1（mm）", "typ": "BigDecimal", "options": null},
+  {"key": "twTipDiameter", "label": "锥形尖端外径D2（mm）", "typ": "BigDecimal", "options": null},
+  {"key": "twLargeSectionLength", "label": "台阶型最大直径段长度L1（m）", "typ": "BigDecimal", "options": null},
+  {"key": "twSmallSectionLength", "label": "台阶型较小直径段长度L2（m）", "typ": "BigDecimal", "options": null},
   {"key": "parentOuterDiameter", "label": "母管外径（mm）", "typ": "BigDecimal", "options": null},
   {"key": "parentWallThickness", "label": "母管壁厚（mm）", "typ": "BigDecimal", "options": null},
   {"key": "sbcCode", "label": "支管编号", "typ": "String", "options": null},
-  {"key": "sbcParentSegment", "label": "所属管段/流段", "typ": "String", "options": null},
   {"key": "sbcDiagramCode", "label": "流程图号（19位编码）", "typ": "String", "options": null},
   {"key": "sbcDescription", "label": "支管补充说明", "typ": "String", "options": null},
   {"key": "sbcClosed", "label": "是否封闭支管", "typ": "Integer", "options": ["否", "是"]},
-  {"key": "sbcType", "label": "SBC结构类型", "typ": "Integer", "options": ["Type 1 悬臂支管", "Type 2 同主管连续支管", "Type 3 带中间支撑连续支管", "Type 4 跨不同主管连续支管"]},
+  {"key": "sbcType", "label": "SBC类型", "typ": "Integer", "options": ["Type 1 悬臂支管", "Type 2 同主管连续支管", "Type 3 带中间支撑连续支管", "Type 4 跨不同主管连续支管"]},
   {"key": "sbcFitting", "label": "接头型式", "typ": "Integer", "options": ["短轮廓体三通", "标准轮廓体三通", "锻制异径三通", "对焊三通", "对焊支管台", "螺纹支管台（全背焊）", "螺纹接头（全背焊）", "螺纹支管台", "螺纹接头", "承插支管台", "螺纹支管台（部分背焊）", "螺纹接头（部分背焊）", "安置式支管台", "嵌入式支管台", "贯穿式支管台"]},
   {"key": "sbcValveType", "label": "阀门类型", "typ": "Integer", "options": ["无", "闸阀", "截止阀", "蝶阀", "球阀", "止回阀"]},
   {"key": "sbcValvePosition", "label": "阀门位置", "typ": "String", "options": null},
-  {"key": "sbcLength", "label": "支管总长度L（m）", "typ": "BigDecimal", "options": null},
+  {"key": "sbcLength", "label": "支管长度L（m）", "typ": "BigDecimal", "options": null},
   {"key": "sbcOuterDiameter", "label": "支管外径dext（mm）", "typ": "BigDecimal", "options": null},
   {"key": "sbcWallThickness", "label": "支管壁厚t（mm）", "typ": "BigDecimal", "options": null},
-  {"key": "sbcMainSchedule", "label": "主管壁厚等级Sch", "typ": "Integer", "options": ["10S", "20", "30", "40", "60", "80", "120", "160", ">160", "STD", "XS", "XXS"]},
-  {"key": "sbcSchedule", "label": "支管壁厚等级Sch", "typ": "Integer", "options": ["10S", "20", "30", "40", "60", "80", "120", "160", ">160", "STD", "XS", "XXS"]},
+  {"key": "sbcMainSchedule", "label": "主管Sch", "typ": "Integer", "options": ["10S", "20", "30", "40", "60", "80", "120", "160", ">160", "STD", "XS", "XXS"]},
+  {"key": "sbcSchedule", "label": "支管Sch", "typ": "Integer", "options": ["10S", "20", "30", "40", "60", "80", "120", "160", ">160", "STD", "XS", "XXS"]},
   {"key": "sbcSupportSpan", "label": "支撑跨距s（m）", "typ": "BigDecimal", "options": null},
   {"key": "sbcSpanCount", "label": "跨数", "typ": "String", "options": null},
   {"key": "sbcMassFlow", "label": "母管质量流量Q（kg/h）", "typ": "BigDecimal", "options": null},
@@ -38,8 +37,8 @@ export const lofDetailFields = [
   {"key": "sbcHasMass", "label": "第一跨有未支撑质量", "typ": "Integer", "options": ["否", "是"]},
   {"key": "sbcHasMassSub", "label": "后续跨有未支撑质量", "typ": "Integer", "options": ["否", "是"]},
   {"key": "tm05Position", "label": "测点位置", "typ": "String", "options": null},
-  {"key": "tm05PeakVelocity", "label": "实测峰值速度（mm/s）", "typ": "BigDecimal", "options": null},
-  {"key": "tm05RmsVelocity", "label": "实测RMS速度（mm/s）", "typ": "BigDecimal", "options": null},
+  {"key": "tm05PeakVelocity", "label": "实测峰值振动速度（mm/s）", "typ": "BigDecimal", "options": null},
+  {"key": "tm05RmsVelocity", "label": "实测RMS振动速度（mm/s）", "typ": "BigDecimal", "options": null},
   {"key": "tm05Frequency", "label": "实测振动主频（Hz）", "typ": "BigDecimal", "options": null},
   {"key": "tm05DynamicStress", "label": "实测动应力Salt（MPa）", "typ": "BigDecimal", "options": null},
   {"key": "tm05Do1", "label": "管段1外径Do（mm）", "typ": "BigDecimal", "options": null},
@@ -47,7 +46,7 @@ export const lofDetailFields = [
   {"key": "tm05Lp1", "label": "管段1长度Lp（mm）", "typ": "BigDecimal", "options": null},
   {"key": "tm05Mv1", "label": "管段1阀门集中质量mv（kg）", "typ": "BigDecimal", "options": null},
   {"key": "tm05MaterialDensity1", "label": "管段1管材密度（kg/m³）", "typ": "BigDecimal", "options": null},
-  {"key": "tm05FluidDensity1", "label": "管段1流体密度（kg/m³）", "typ": "BigDecimal", "options": null},
+  {"key": "tm05FluidDensity1", "label": "管段1介质密度（kg/m³）", "typ": "BigDecimal", "options": null},
   {"key": "tm05InsulationDensity1", "label": "管段1保温层密度（kg/m³）", "typ": "BigDecimal", "options": null},
   {"key": "tm05InsulationThickness1", "label": "管段1保温层厚度（mm）", "typ": "BigDecimal", "options": null},
   {"key": "tm05Do2", "label": "管段2外径Do（mm）", "typ": "BigDecimal", "options": null},
@@ -55,7 +54,7 @@ export const lofDetailFields = [
   {"key": "tm05Lp2", "label": "管段2长度Lp（mm）", "typ": "BigDecimal", "options": null},
   {"key": "tm05Mv2", "label": "管段2阀门集中质量mv（kg）", "typ": "BigDecimal", "options": null},
   {"key": "tm05MaterialDensity2", "label": "管段2管材密度（kg/m³）", "typ": "BigDecimal", "options": null},
-  {"key": "tm05FluidDensity2", "label": "管段2流体密度（kg/m³）", "typ": "BigDecimal", "options": null},
+  {"key": "tm05FluidDensity2", "label": "管段2介质密度（kg/m³）", "typ": "BigDecimal", "options": null},
   {"key": "tm05InsulationDensity2", "label": "管段2保温层密度（kg/m³）", "typ": "BigDecimal", "options": null},
   {"key": "tm05InsulationThickness2", "label": "管段2保温层厚度（mm）", "typ": "BigDecimal", "options": null},
   {"key": "tm05Do3", "label": "管段3外径Do（mm）", "typ": "BigDecimal", "options": null},
@@ -63,7 +62,7 @@ export const lofDetailFields = [
   {"key": "tm05Lp3", "label": "管段3长度Lp（mm）", "typ": "BigDecimal", "options": null},
   {"key": "tm05Mv3", "label": "管段3阀门集中质量mv（kg）", "typ": "BigDecimal", "options": null},
   {"key": "tm05MaterialDensity3", "label": "管段3管材密度（kg/m³）", "typ": "BigDecimal", "options": null},
-  {"key": "tm05FluidDensity3", "label": "管段3流体密度（kg/m³）", "typ": "BigDecimal", "options": null},
+  {"key": "tm05FluidDensity3", "label": "管段3介质密度（kg/m³）", "typ": "BigDecimal", "options": null},
   {"key": "tm05InsulationDensity3", "label": "管段3保温层密度（kg/m³）", "typ": "BigDecimal", "options": null},
   {"key": "tm05InsulationThickness3", "label": "管段3保温层厚度（mm）", "typ": "BigDecimal", "options": null}
 ];
@@ -100,7 +99,7 @@ export function componentLofSections(type) {
       {title: "母管运行工况", fields: lofDetailFields.filter(f => f.key.indexOf("parent") === 0).map(fieldItem).concat([
         {key: "operatingPressure", label: "运行压力（MPa）", type: "number", maxLength: 32},
         {key: "operatingTemperature", label: "运行温度（℃）", type: "number", maxLength: 32},
-        {key: "fluidDensity", label: "流体密度（kg/m³）", type: "number", maxLength: 32}
+        {key: "fluidDensity", label: "介质密度（kg/m³）", type: "number", maxLength: 32}
       ])}];
   } else if (code === 13) {
     groups = [{title: "套管几何补充参数", fields: lofDetailFields.filter(f => f.key.indexOf("tw") === 0).map(fieldItem)},

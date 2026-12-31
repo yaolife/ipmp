@@ -120,7 +120,7 @@
 
               <el-col :span="6" class="my-el-col">
                 <el-form-item
-                  label="支吊架分类:"
+                  label="支吊架类型（分类）:"
                   prop="supportHangerClassification"
                 >
                   <el-select
@@ -142,7 +142,7 @@
               </el-col>
 
               <el-col :span="6" class="my-el-col">
-                <el-form-item label="支吊架类型:" prop="hangerType">
+                <el-form-item label="支吊架类型代码:" prop="hangerType">
                   <el-input v-input-check="{ maxLength: 128 }"
                     v-model="detailInfo.hangerType"
                     placeholder="请输入"
@@ -316,7 +316,7 @@
 
             <el-row :gutter="8">
               <el-col :span="6" class="my-el-col">
-                <el-form-item label="管道外径(mm):" prop="pipeDiameter">
+                <el-form-item label="外径(mm):" prop="pipeDiameter">
                   <el-input v-input-check="{ maxLength: 32 }"
                     v-model="detailInfo.pipeDiameter"
                     placeholder="请输入"
@@ -339,7 +339,7 @@
               </el-col>
 
               <el-col :span="6" class="my-el-col">
-                <el-form-item label="工作压力(bar):" prop="workPressure">
+                <el-form-item label="运行压力(bar):" prop="workPressure">
                   <el-input v-input-check="{ maxLength: 32 }"
                     v-model="detailInfo.workPressure"
                     placeholder="请输入"
@@ -349,7 +349,7 @@
               </el-col>
 
               <el-col :span="6" class="my-el-col">
-                <el-form-item label="工作温度(℃):" prop="operatingTemperature">
+                <el-form-item label="运行温度(℃):" prop="operatingTemperature">
                   <el-input v-input-check="{ maxLength: 32 }"
                     v-model="detailInfo.operatingTemperature"
                     placeholder="请输入"
@@ -629,7 +629,7 @@
 
               <el-table-column
                 prop="supportHangerClassification"
-                label="支吊架分类"
+                label="支吊架类型（分类）"
                 min-width="120"
                 align="center"
                 header-align="center"
@@ -637,7 +637,7 @@
 
               <el-table-column
                 prop="hangerType"
-                label="支吊架类型"
+                label="支吊架类型代码"
                 width="120"
                 align="center"
               ></el-table-column>
@@ -797,7 +797,7 @@
 
               <el-table-column
                 prop="supportHangerClassification"
-                label="支吊架分类"
+                label="支吊架类型（分类）"
                 min-width="120"
                 align="center"
                 header-align="center"
@@ -805,7 +805,7 @@
 
               <el-table-column
                 prop="hangerType"
-                label="支吊架类型"
+                label="支吊架类型代码"
                 width="120"
                 align="center"
               ></el-table-column>
@@ -1040,7 +1040,7 @@ export default {
         ],
 
         supportHangerClassification: [
-          { required: true, message: "请选择支吊架分类", trigger: "change" }
+          { required: true, message: "请选择支吊架类型（分类）", trigger: "change" }
         ]
       },
 

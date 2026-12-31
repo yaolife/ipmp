@@ -210,7 +210,7 @@ import queryForm from "@/components/common/queryForm";
 import { calcHeight, throttle } from "@/utils/funcUtil";
 
 const MATERIAL_FIELDS = [
-  { prop: "materialGrade", label: "管材牌号", maxLength: 255, maxBytes: 255 },
+  { prop: "materialGrade", label: "材料牌号", maxLength: 255, maxBytes: 255 },
   { prop: "unsNo", label: "UNS编号", maxLength: 64, maxBytes: 64 },
   { prop: "category", label: "材料大类", maxLength: 100, maxBytes: 100 },
   { prop: "subcategory", label: "材料子类", maxLength: 100, maxBytes: 100 },
@@ -223,7 +223,7 @@ const MATERIAL_FIELDS = [
   { prop: "elasticModulus", label: "弹性模量E(Pa)", type: "number", maxLength: 32 },
   { prop: "poissonRatio", label: "泊松比", type: "number", maxLength: 32 },
   { prop: "materialDensity", label: "材料密度(kg/m³)", type: "number", maxLength: 32 },
-  { prop: "fatigueLimit", label: "疲劳极限(MPa)", type: "number", maxLength: 32 },
+  { prop: "fatigueLimit", label: "材料常温疲劳极限(MPa)", type: "number", maxLength: 32 },
   { prop: "minDesignTemperature", label: "最低设计温度(℃)", type: "number", maxLength: 32 },
   { prop: "maxDesignTemperature", label: "最高设计温度(℃)", type: "number", maxLength: 32 },
   { prop: "remarks", label: "备注", maxLength: 1000, maxBytes: 1000, inputKind: "multiline" }
@@ -231,16 +231,16 @@ const MATERIAL_FIELDS = [
 const OPERATING_FIELDS = [
   { prop: "conditionCode", label: "工况编码", maxLength: 255, maxBytes: 255 },
   { prop: "unitNo", label: "所属机组", type: "unit", maxLength: 32 },
-  { prop: "annualUnplannedStops", label: "年非计划停运次数", type: "number", precision: 0, maxLength: 32 },
+  { prop: "annualUnplannedStops", label: "年均非计划停运次数", type: "number", precision: 0, maxLength: 32 },
   { prop: "annualStartStops", label: "年启停次数", type: "number", precision: 0, maxLength: 32 },
-  { prop: "periodicOperation", label: "是否周期性操作", maxLength: 50, maxBytes: 50 },
+  { prop: "periodicOperation", label: "是否有周期性操作", maxLength: 50, maxBytes: 50 },
   { prop: "annualFastValveActions", label: "年快阀动作次数", type: "number", precision: 0, maxLength: 32 },
-  { prop: "c2Level", label: "C2腐蚀侵蚀管控等级", type: "level", maxLength: 32 },
+  { prop: "c2Level", label: "C2 电厂维护计划（含腐蚀管理）有效性", type: "level", maxLength: 32 },
   { prop: "lastInspectionDate", label: "上次探伤日期", maxLength: 50, maxBytes: 50 },
   { prop: "corrosionRate", label: "腐蚀速率(mm/a)", type: "number", maxLength: 32 },
   { prop: "coatingStatus", label: "涂层状态", maxLength: 100, maxBytes: 100 },
   { prop: "chlorideContent", label: "氯离子含量(ppm)", type: "number", maxLength: 32 },
-  { prop: "c3Level", label: "C3周期负荷波动等级", type: "level", maxLength: 32 },
+  { prop: "c3Level", label: "C3 是否有周期性操作", type: "level", maxLength: 32 },
   { prop: "dailyLoadFluctuation", label: "日负荷波动率(%)", type: "number", maxLength: 32 },
   { prop: "monthlyStartStop", label: "月度启停次数", type: "number", maxLength: 32 },
   { prop: "remarks", label: "备注", maxLength: 1000, maxBytes: 1000, inputKind: "multiline" }
@@ -330,12 +330,12 @@ export default {
       preview: { designTemperature: null, thickness: null },
       previewResult: { mechanical: {}, thermal: "", elastic: "" },
       materialBaseFields: [
-        { prop: "materialGrade", maxLength: 255, maxBytes: 255, label: "管材牌号" }, { prop: "unsNo", maxLength: 64, maxBytes: 64, label: "UNS编号" }, { prop: "category", maxLength: 100, maxBytes: 100, label: "材料大类" },
+        { prop: "materialGrade", maxLength: 255, maxBytes: 255, label: "材料牌号" }, { prop: "unsNo", maxLength: 64, maxBytes: 64, label: "UNS编号" }, { prop: "category", maxLength: 100, maxBytes: 100, label: "材料大类" },
         { prop: "subcategory", maxLength: 100, maxBytes: 100, label: "材料子类" }, { prop: "productForm", maxLength: 100, maxBytes: 100, label: "产品形式" }, { prop: "specificationNo", maxLength: 100, maxBytes: 100, label: "规范号" },
         { prop: "pNo", maxLength: 50, maxBytes: 50, label: "P-No" }, { prop: "groupNo", maxLength: 50, maxBytes: 50, label: "Group No." }, { prop: "tensileStrength", maxLength: 32, label: "常温抗拉强度 Su (MPa)", type: "number" },
         { prop: "yieldStrength", maxLength: 32, label: "常温屈服强度 Sy (MPa)", type: "number" }, { prop: "elasticModulus", maxLength: 32, label: "常温弹性模量 E (Pa)", type: "number" },
         { prop: "poissonRatio", maxLength: 32, label: "泊松比", type: "number" }, { prop: "materialDensity", maxLength: 32, label: "常温密度 ρ (kg/m³)", type: "number" },
-        { prop: "fatigueLimit", maxLength: 32, label: "疲劳极限 (MPa)", type: "number" }, { prop: "minDesignTemperature", maxLength: 32, label: "最低设计温度 (℃)", type: "number" },
+        { prop: "fatigueLimit", maxLength: 32, label: "材料常温疲劳极限 (MPa)", type: "number" }, { prop: "minDesignTemperature", maxLength: 32, label: "最低设计温度 (℃)", type: "number" },
         { prop: "maxDesignTemperature", maxLength: 32, label: "最高设计温度 (℃)", type: "number" }, { prop: "remarks", maxLength: 1000, maxBytes: 1000, label: "备注", span: 24 }
       ],
       mechanicalProperties: [
@@ -374,7 +374,7 @@ export default {
     materialCreateRules() {
       if (this.libraryType !== "material" || this.editing) return {};
       return {
-        materialGrade: [{ required: true, whitespace: true, message: "请输入管材牌号", trigger: "blur" }],
+        materialGrade: [{ required: true, whitespace: true, message: "请输入材料牌号", trigger: "blur" }],
         subcategory: [{ required: true, whitespace: true, message: "请输入材料子类", trigger: "blur" }]
       };
     },
@@ -408,7 +408,7 @@ export default {
         ];
       }
       return [
-        { name: "materialGrade", maxLength: 255, maxBytes: 255, label: "管材牌号", value: "", type: "input", display: true, order: 1 },
+        { name: "materialGrade", maxLength: 255, maxBytes: 255, label: "材料牌号", value: "", type: "input", display: true, order: 1 },
         { name: "unsNo", maxLength: 64, maxBytes: 64, label: "UNS编号", value: "", type: "input", display: true, order: 2 },
         { name: "category", maxLength: 100, maxBytes: 100, label: "材料大类", value: "", type: "input", display: true, order: 3 }
       ];
@@ -642,7 +642,7 @@ export default {
           } else {
             // 用户可能在曲线页签保存，校验失败时回到基本信息展示具体缺失项。
             if (this.libraryType === "material") this.materialTab = "basic";
-            this.$message.warning(this.libraryType === "material" ? "请填写管材牌号和材料子类" : "请填写工况编码和所属机组");
+            this.$message.warning(this.libraryType === "material" ? "请填写材料牌号和材料子类" : "请填写工况编码和所属机组");
           }
         });
         return;

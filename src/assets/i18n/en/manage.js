@@ -364,7 +364,7 @@ export const lang = {
   component_type_orifice: 'Orifice',
   component_type_flange: 'Flange',
   component_type_thermowell: 'Thermowell',
-  component_type_sample: 'Instrument Sample Point',
+  component_type_yp_pressure_point: 'YP Pressure Point',
   component_type_nozzle: 'Nozzle',
   component_type_creep: 'Creep Measuring Point',
   component_type_displacement: 'Displacement Indicator',

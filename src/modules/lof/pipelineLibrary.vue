@@ -22,6 +22,9 @@
             <i class="el-icon-info field-note-icon"></i>
             <span>派生量按管线参数即时计算；未确认的物性保持空值。</span>
           </span>
+          <el-button size="small" :disabled="importing" @click="downloadTemplate">下载模板</el-button>
+          <el-button size="small" :loading="exporting" @click="exportExcel">导出</el-button>
+          <el-button size="small" :loading="importing" @click="$refs.pipelineFile.click()">导入</el-button>
           <el-button size="small" type="primary" @click="openCreate">新增管线</el-button>
           <el-button size="small" :disabled="!selectedIds.length" @click="removeSelected">删除所选</el-button>
         </div>
@@ -41,11 +44,11 @@
             <template slot-scope="scope">{{ dictionaryLabel("schedule", scope.row.wallScheduleCode) }}</template>
           </el-table-column>
           <el-table-column prop="materialGrade" min-width="175" align="center" header-align="center" show-overflow-tooltip><template slot="header"><span>材料牌号</span><el-tooltip content="来源为图纸或管线清单；作为材料库匹配键。" placement="top"><i class="el-icon-question pipeline-field-rule-icon"></i></el-tooltip></template></el-table-column>
-          <el-table-column prop="isDuplexSteel" label="是否双相钢" width="110" align="center" header-align="center">
+          <el-table-column prop="isDuplexSteel" label="管道材料是否为双相钢" width="172" align="center" header-align="center">
             <template slot-scope="scope">{{ duplexSteelLabel(scope.row.isDuplexSteel) }}</template>
           </el-table-column>
           <el-table-column prop="materialCategory" min-width="110" align="center" header-align="center"><template slot="header"><span>材料类型</span><el-tooltip content="按材料牌号匹配唯一有效材料库记录带出，未匹配或牌号重复时为空。" placement="top"><i class="el-icon-question pipeline-field-rule-icon"></i></el-tooltip></template></el-table-column>
-          <el-table-column prop="fatigueLimitMpa" width="210" align="center" header-align="center"><template slot="header"><span>常温疲劳极限（MPa）</span><el-tooltip content="按材料牌号匹配唯一有效材料库记录带出。" placement="top"><i class="el-icon-question pipeline-field-rule-icon"></i></el-tooltip></template></el-table-column>
+          <el-table-column prop="fatigueLimitMpa" width="210" align="center" header-align="center"><template slot="header"><span>材料常温疲劳极限（MPa）</span><el-tooltip content="按材料牌号匹配唯一有效材料库记录带出。" placement="top"><i class="el-icon-question pipeline-field-rule-icon"></i></el-tooltip></template></el-table-column>
           <el-table-column prop="operatingTemperatureC" label="运行温度（℃）" width="150" align="center" header-align="center"></el-table-column>
           <el-table-column prop="operatingPressureMpa" label="运行压力（MPa）" width="160" align="center" header-align="center">
             <template slot-scope="scope">{{ valueOrDash(scope.row.operatingPressureMpa) }} {{ scope.row.pressureBasisCode == null ? "" : "(" + dictionaryLabel("pressure", scope.row.pressureBasisCode) + ")" }}</template>
@@ -60,7 +63,7 @@
           <el-table-column prop="flowAreaMm2" width="180" align="center" header-align="center"><template slot="header"><span>流通面积（mm²）</span><el-tooltip content="流通面积 = π × 内径² ÷ 4。" placement="top"><i class="el-icon-question pipeline-field-rule-icon"></i></el-tooltip></template></el-table-column>
           <el-table-column prop="operatingVelocityMs" width="180" align="center" header-align="center"><template slot="header"><span>运行流速（m/s）</span><el-tooltip content="运行流速 = 质量流量 ÷（介质密度 × 流通面积），计算前将面积从mm²换算为m²。" placement="top"><i class="el-icon-question pipeline-field-rule-icon"></i></el-tooltip></template></el-table-column>
           <el-table-column prop="fluidKineticEnergy" width="160" align="center" header-align="center"><template slot="header"><span>流体动能ρv²</span><el-tooltip content="流体动能参数 = 介质密度 × 运行流速²。" placement="top"><i class="el-icon-question pipeline-field-rule-icon"></i></el-tooltip></template></el-table-column>
-          <el-table-column prop="dynamicViscosityPaS" label="动力粘度（Pa·s）" width="170" align="center" header-align="center"></el-table-column>
+          <el-table-column prop="dynamicViscosityPaS" label="动力粘度系数（Pa·s）" width="170" align="center" header-align="center"></el-table-column>
           <el-table-column label="操作" width="110" fixed="right" align="center" header-align="center">
             <template slot-scope="scope">
               <el-button type="text" size="small" @click="openEdit(scope.row)">编辑</el-button>
@@ -91,6 +94,17 @@
       </el-card>
     </div>
 
+    <input ref="pipelineFile" type="file" accept=".xlsx,.xls" hidden @change="selectWorkbook">
+    <el-dialog title="导入管道数据" :visible.sync="importVisible" width="540px" append-to-body
+      :close-on-click-modal="false" :show-close="!importing" :close-on-press-escape="!importing">
+      <strong class="import-name">{{ importFile && importFile.name }}</strong>
+      <p>按管线编号（nodeName）匹配已有管道，未匹配的编号会跳过，不会新增管道。</p>
+      <p>维护列留空会清空原值。只读列不会写入，材料和流体参数将按现有规则重新计算。</p>
+      <div slot="footer">
+        <el-button size="small" :disabled="importing" @click="importVisible = false">取消</el-button>
+        <el-button size="small" type="primary" :loading="importing" @click="confirmImport">确认导入</el-button>
+      </div>
+    </el-dialog>
     <el-dialog :title="editing ? '编辑LOF管线数据' : '新增LOF管线数据'" :visible.sync="dialogVisible"
       width="980px" append-to-body :close-on-click-modal="false" :close-on-press-escape="!saving">
       <el-form v-if="dialogVisible" ref="editForm" :model="form" :rules="rules" label-position="top" size="small"
@@ -103,12 +117,12 @@
             </el-form-item>
           </el-col>
           <el-col :span="8"><el-form-item label="外径Dext（mm）" prop="outerDiameterMm"><el-input v-model="form.outerDiameterMm" v-input-check="numberInput" maxlength="32" placeholder="图纸外径"></el-input></el-form-item></el-col>
-          <el-col :span="8"><el-form-item label="实际壁厚T（mm）" prop="wallThicknessMm"><el-input v-model="form.wallThicknessMm" v-input-check="numberInput" maxlength="32" placeholder="图纸壁厚"></el-input></el-form-item></el-col>
+          <el-col :span="8"><el-form-item label="壁厚T（mm）" prop="wallThicknessMm"><el-input v-model="form.wallThicknessMm" v-input-check="numberInput" maxlength="32" placeholder="图纸壁厚"></el-input></el-form-item></el-col>
           <el-col :span="8"><el-form-item label="公称壁厚（mm）" prop="nominalWallThicknessMm"><el-input v-model="form.nominalWallThicknessMm" v-input-check="numberInput" maxlength="32"></el-input></el-form-item></el-col>
           <el-col :span="8"><el-form-item label="壁厚等级Sch" prop="wallScheduleCode"><el-select v-model="form.wallScheduleCode" clearable placeholder="未确认，不自动猜测"><el-option v-for="item in scheduleOptions" :key="item.value" :label="item.label" :value="item.value"></el-option></el-select></el-form-item></el-col>
           <el-col :span="8"><el-form-item label="材料牌号" prop="materialGrade"><el-input v-model.trim="form.materialGrade" maxlength="100" v-input-check="{ maxLength: 100, maxBytes: 100, kind: 'text' }" placeholder="图纸或管线清单识别值" @blur="resolveMaterialByGrade"></el-input></el-form-item></el-col>
           <el-col :span="8"><el-form-item label="材料类型（材料库带出）"><el-input :value="selectedMaterial.category || '—'" disabled></el-input></el-form-item></el-col>
-          <el-col :span="8"><el-form-item label="常温疲劳极限（MPa，材料库带出）"><el-input :value="valueOrDash(selectedMaterial.fatigueLimit)" disabled></el-input></el-form-item></el-col>
+          <el-col :span="8"><el-form-item label="材料常温疲劳极限（MPa，材料库带出）"><el-input :value="valueOrDash(selectedMaterial.fatigueLimit)" disabled></el-input></el-form-item></el-col>
         </el-row>
 
         <div class="form-section-title">运行工况与物性</div>
@@ -120,7 +134,7 @@
           <el-col :span="8"><el-form-item label="工作介质或组分" prop="workingMedium"><el-input v-model.trim="form.workingMedium" maxlength="128" v-input-check="{ maxLength: 128, maxBytes: 128, kind: 'text' }"></el-input></el-form-item></el-col>
           <el-col :span="8"><el-form-item label="介质密度ρ（IAPWS-IF97，kg/m³）"><el-input :value="valueOrDash(form.fluidDensityKgM3)" disabled placeholder="填写压力、温度和压力基准后保存计算"></el-input></el-form-item></el-col>
           <el-col :span="8"><el-form-item label="质量流量Q（kg/s）" prop="massFlowKgS"><el-input v-model="form.massFlowKgS" v-input-check="numberInput" maxlength="32" placeholder="未知留空，确认无流量填0"></el-input></el-form-item></el-col>
-          <el-col :span="8"><el-form-item label="动力粘度μ（Pa·s）" prop="dynamicViscosityPaS"><el-input v-model="form.dynamicViscosityPaS" v-input-check="numberInput" maxlength="32"></el-input></el-form-item></el-col>
+          <el-col :span="8"><el-form-item label="动力粘度系数μ（Pa·s）" prop="dynamicViscosityPaS"><el-input v-model="form.dynamicViscosityPaS" v-input-check="numberInput" maxlength="32"></el-input></el-form-item></el-col>
         </el-row>
 
         <div class="form-section-title">只读计算结果</div>
@@ -143,6 +157,7 @@
 
 <script>
 import api from "./api/pipelineLibrary";
+import { downloadBlob } from "../dataLibrary/api/downloadWorkbook";
 import queryForm from "@/components/common/queryForm";
 import { calcHeight, throttle } from "@/utils/funcUtil";
 import { inputTextBytes } from "@/utils/inputValidation";
@@ -159,7 +174,7 @@ const NUMBER_FIELDS = [
   ["outerDiameterMm", "外径", false], ["wallThicknessMm", "壁厚", false],
   ["nominalWallThicknessMm", "公称壁厚", false], ["operatingTemperatureC", "运行温度", true],
   ["operatingPressureMpa", "运行压力", false], ["fluidDensityKgM3", "介质密度", false],
-  ["massFlowKgS", "质量流量", false], ["dynamicViscosityPaS", "动力粘度", false]
+  ["massFlowKgS", "质量流量", false], ["dynamicViscosityPaS", "动力粘度系数", false]
 ];
 
 export default {
@@ -191,6 +206,7 @@ export default {
     }, trigger: "blur" }];
     return {
       query: { keyword: "", current: 1, size: 20 }, records: [], total: 0, loading: false, maxTableHeight: 0,
+      importVisible: false, importing: false, exporting: false, importFile: null,
       selectedIds: [], requestId: 0, dialogVisible: false, editing: false, saving: false,
       form: Object.assign({}, EMPTY_FORM), editingRow: {}, rules,
       scheduleOptions: [], pressureOptions: [], phaseOptions: [], materialOptions: [], materialLoading: false
@@ -269,6 +285,50 @@ export default {
       const body = response && response.data;
       if (!body || String(body.code) !== "0") throw new Error(body && (body.msg || body.message) || "操作失败");
       return body.data;
+    },
+    async downloadTemplate() {
+      try {
+        await downloadBlob(await api.template(), "管道数据导入模板.xlsx");
+      } catch (error) { this.$message.error(error.message || "下载模板失败"); }
+    },
+    async exportExcel() {
+      if (this.exporting) return;
+      this.exporting = true;
+      try {
+        await downloadBlob(await api.exportExcel({ keyword: this.query.keyword }), "管道数据.xlsx");
+      } catch (error) { this.$message.error(error.message || "管道数据导出失败"); }
+      finally { this.exporting = false; }
+    },
+    selectWorkbook(event) {
+      const file = event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+      if (!/\.xlsx?$/i.test(file.name) || file.size > 20 * 1024 * 1024) {
+        this.$message.warning("请选择不超过 20 MB 的 Excel 文件");
+        return;
+      }
+      this.importFile = file;
+      this.importVisible = true;
+    },
+    async confirmImport() {
+      if (!this.importFile || this.importing) return;
+      this.importing = true;
+      try {
+        const result = this.result(await api.importExcel(this.importFile));
+        this.importVisible = false;
+        this.importFile = null;
+        this.selectedIds = [];
+        const unmatched = result.unmatchedNodeNames || [];
+        const summary = "成功更新 " + result.importedCount + " 条管道";
+        if (unmatched.length) {
+          this.$alert(summary + "，以下 " + unmatched.length + " 个编号未匹配，已跳过：" +
+            unmatched.join("、"), "管道数据导入结果", { confirmButtonText: "知道了" });
+        } else {
+          this.$message.success(summary);
+        }
+        await this.load();
+      } catch (error) { this.$message.error(error.message || "管道数据导入失败"); }
+      finally { this.importing = false; }
     },
     async load() {
       const id = ++this.requestId;
@@ -418,7 +478,8 @@ export default {
 </script>
 
 <style scoped>
-.table-button { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding-bottom: 10px; }
+.import-name { overflow-wrap: anywhere; }
+.table-button { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; padding-bottom: 10px; }
 /* 提示文字：图标与下方表格左边框对齐（表格容器有 padding: 0 10px） */
 .field-note { display: flex; align-items: center; margin-right: auto; padding-left: 10px; color: #78818d; font-size: 12px; }
 .field-note-icon { display: inline-block; margin-right: 6px; font-size: 14px; color: #ffd34d; transform: rotate(180deg); }

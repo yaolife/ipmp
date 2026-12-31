@@ -6,6 +6,19 @@ export default {
   page(data) {
     return axios.post(BASE_URL + "/page", data, { apiTitle: "分页查询LOF管线数据" });
   },
+  template() {
+    return axios.get(BASE_URL + "/export-template", { responseType: "blob", apiTitle: "下载管道数据模板" });
+  },
+  importExcel(file) {
+    const data = new FormData();
+    data.append("file", file);
+    return axios.post(BASE_URL + "/import", data, {
+      headers: { "Content-Type": "multipart/form-data" }, timeout: 30 * 60 * 1000, apiTitle: "按管线编号更新管道数据"
+    });
+  },
+  exportExcel(data) {
+    return axios.post(BASE_URL + "/export", data, { responseType: "blob", apiTitle: "导出管道数据" });
+  },
   find(id) {
     return axios.get(BASE_URL + "/" + encodeURIComponent(id), { apiTitle: "查询LOF管线数据详情" });
   },

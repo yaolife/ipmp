@@ -19,7 +19,7 @@ export const COMPONENT_TYPES = [
   { code: 11, key: "ORIFICE", i18nKey: "lang.component_type_orifice" }, // 孔板
   { code: 12, key: "FLANGE", i18nKey: "lang.component_type_flange" }, // 法兰
   { code: 13, key: "THERMOWELL", i18nKey: "lang.component_type_thermowell" }, // 热电偶套管
-  { code: 14, key: "SAMPLE", i18nKey: "lang.component_type_sample" }, // 仪表取样口
+  { code: 14, key: "YP_PRESSURE_POINT", i18nKey: "lang.component_type_yp_pressure_point" }, // YP压力测点
   { code: 15, key: "NOZZLE", i18nKey: "lang.component_type_nozzle" }, // 接管座
   { code: 16, key: "CREEP", i18nKey: "lang.component_type_creep" }, // 蠕胀测点
   { code: 17, key: "DISPLACEMENT", i18nKey: "lang.component_type_displacement" }, // 位移指示器
@@ -56,6 +56,7 @@ export function getComponentTypeItem(value) {
   }
   const text = String(value).trim();
   if (!text) return null;
+  if (text === "SAMPLE") return TYPE_BY_KEY.YP_PRESSURE_POINT;
   if (TYPE_BY_KEY[text]) return TYPE_BY_KEY[text];
   const asCode = Number(text);
   if (!Number.isNaN(asCode) && TYPE_BY_CODE[asCode]) {
