@@ -18,7 +18,7 @@
                 <input type="text" :value="kks" readonly>
               </div>
               <div class="form-group">
-                <label>当前 Main_LOF</label>
+                <label>管段综合LOF（Main_LOF）</label>
                 <input type="text" :value="mainLofText" readonly>
               </div>
             </div>
@@ -27,18 +27,21 @@
                 type="primary"
                 size="small"
                 :loading="evaluating"
-                :disabled="!segmentId || saving"
+                :disabled="!segmentId || !conditionReady || saving"
                 @click="evaluateTm05"
               >执行振动校核</el-button>
               <el-button
                 type="success"
                 size="small"
                 :loading="saving"
-                :disabled="!segmentId || evaluating"
+                :disabled="!segmentId || !conditionReady || evaluating"
                 @click="saveTm05"
               >保存校核版本</el-button>
-              <span class="text-sm text-muted">执行校核只预览结果，保存时由后端重新计算并生成版本历史。</span>
+              <span class="text-sm text-muted">执行时计算全部工况，保存时按当前工况重新计算并生成一个版本。</span>
             </div>
+            <condition-results v-if="segmentId" :entries="conditionEntries" :selected="selectedCondition"
+              :title="conditionTitle" :loading="conditionsLoading" :message="conditionWarning"
+              :is-result="!!conditionVersion" @select="selectCondition" @refresh="refreshConditions" />
           </div>
         </div>
 
@@ -55,9 +58,22 @@
             <div v-show="smallTab === 'input'" class="tab-panel">
               <div class="section-title">管段几何与集中质量</div>
               <div class="text-sm text-muted">管段2、3为选填，长度留空或为0时不参与计算；每个管段分别填写材料、流体及保温参数。</div>
+              <div v-if="spanValveMass" class="parameter-block">
+                <div class="section-title">跨距阀门集中质量 mv（kg）</div>
+                <div v-if="spanValveMass.totalKg != null">
+                  <strong>{{ spanValveMass.totalKg }} kg</strong>
+                  <span class="text-sm text-muted">　共 {{ valveWeights.length }} 只阀门，按节点去重，每只计入一次。</span>
+                </div>
+                <div v-else class="text-sm">
+                  请在阀门信息库核对以下阀门的单重（kg）后再校核：{{ (spanValveMass.missingNodes || []).join("、") }}
+                </div>
+                <div v-if="valveWeights.length" class="text-sm text-muted">{{ valveWeights.join("　·　") }}</div>
+              </div>
+              <div v-else-if="conditionVersion" class="text-sm text-muted">该版本按管段记录阀门质量，以下为当时的输入。</div>
+              <div v-else class="text-sm text-muted">选择跨距后自动汇总跨距内全部阀门的单重。</div>
               <div v-for="(row, index) in pipeRows" :key="'pipe-' + index" class="parameter-block">
                 <div class="section-title">管段{{ index + 1 }}</div>
-                <div class="form-row form-row-equal-4">
+                <div class="form-row" :class="conditionVersion && !spanValveMass ? 'form-row-equal-4' : 'form-row-3'">
                   <div class="form-group">
                     <label>外径 Do (mm)</label>
                     <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="form.Do[index]" @input="scheduleCalc" maxlength="32">
@@ -70,9 +86,9 @@
                     <label>长度 Lp (mm)</label>
                     <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="1" v-model.number="form.Lp[index]" @input="scheduleCalc" maxlength="32">
                   </div>
-                  <div class="form-group">
-                    <label>阀门集中质量 mv (kg)</label>
-                    <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="form.mv[index]" @input="scheduleCalc" maxlength="32">
+                  <div v-if="conditionVersion && !spanValveMass" class="form-group">
+                    <label>历史阀门集中质量 mv (kg)</label>
+                    <input :value="form.mv[index]" readonly>
                   </div>
                 </div>
                 <div class="form-row form-row-equal-4">
@@ -81,8 +97,8 @@
                     <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="1" v-model.number="form.rho_p[index]" @input="scheduleCalc" maxlength="32">
                   </div>
                   <div class="form-group">
-                    <label>流体密度 ρf (kg/m³)</label>
-                    <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="form.rho_f[index]" @input="scheduleCalc" maxlength="32">
+                    <label>介质密度 ρf (kg/m³)</label>
+                    <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" :value="form.rho_f[index]" readonly title="由跨距工况带入，请在三维台账维护" @input="scheduleCalc" maxlength="32">
                   </div>
                   <div class="form-group">
                     <label>保温层密度 ρin (kg/m³)</label>
@@ -126,11 +142,11 @@
               <div class="form-row form-row-equal-4">
                 <div class="form-group">
                   <label>运行温度 (℃)</label>
-                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="form.operatingTemp" @input="scheduleCalc" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" :value="form.operatingTemp" readonly title="由跨距工况带入，请在三维台账维护" @input="scheduleCalc" maxlength="32">
                 </div>
                 <div class="form-group">
                   <label>运行温度下疲劳极限 Sa_T (MPa)</label>
-                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="form.Sa_T" @input="scheduleCalc" maxlength="32">
+                  <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="form.Sa_T" placeholder="按工况计算，可手填" @input="manualFatigue = form.Sa_T; scheduleCalc()" maxlength="32">
                 </div>
                 <div class="form-group"></div>
                 <div class="form-group"></div>
@@ -156,11 +172,11 @@
               <div class="section-title">实测速度（用于超标判定）</div>
               <div class="form-row form-row-equal-4">
                 <div class="form-group">
-                  <label>实测峰值速度 Vpk(test) (mm/s)</label>
+                  <label>实测峰值振动速度 Vpk(test) (mm/s)</label>
                   <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="form.measuredPeak" @input="scheduleCalc" maxlength="32">
                 </div>
                 <div class="form-group">
-                  <label>实测 RMS 速度 Vrms(test) (mm/s)</label>
+                  <label>实测RMS振动速度 Vrms(test) (mm/s)</label>
                   <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="form.measuredRms" @input="scheduleCalc" maxlength="32">
                 </div>
                 <div class="form-group"></div>
@@ -202,7 +218,7 @@
               <div class="section-title">中间参数</div>
               <div class="result-box" v-if="calcResult">
                 <div class="result-item" @click="openMetric('lp', calcResult.lp)">
-                  <div class="label">有效长度 lp (mm)</div>
+                  <div class="label">总长 lp (mm)</div>
                   <div class="value">{{ round(calcResult.lp, 1) }}</div>
                 </div>
                 <div class="result-item" @click="openMetric('mp0', calcResult.mp0)">
@@ -256,20 +272,20 @@
                 <input v-input-check="{ maxLength: 128 }" type="text" v-model="measure.position" placeholder="如：弯头外侧 / 支管根部" maxlength="128">
               </div>
               <div class="form-group">
-                <label>实测峰值速度 Vpk(test) (mm/s)</label>
+                <label>实测峰值振动速度 Vpk(test) (mm/s)</label>
                 <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="measure.vp" @input="onVpInput" @blur="autoFill('vp')" maxlength="32">
               </div>
               <div class="form-group">
-                <label>实测 RMS 速度 Vrms(test) (mm/s)</label>
+                <label>实测RMS振动速度 Vrms(test) (mm/s)</label>
                 <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.01" v-model.number="measure.vr" @input="onVrInput" @blur="autoFill('vr')" maxlength="32">
               </div>
               <div class="form-group">
-                <label>实测主频 fmeas (Hz)</label>
+                <label>实测振动主频 fmeas (Hz)</label>
                 <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="measure.freq" @input="scheduleCalc" maxlength="32">
               </div>
             </div>
             <div class="help-text">
-              提示：实测峰值速度 Vpk(test) 与实测 RMS 速度 Vrms(test) 满足 Vpk(test) = Vrms(test) × 3.5。仅输入其中一项时，系统将在失去焦点后自动补齐另一项。未录入实测数据时，分级结果将显示“待录入”。
+              提示：实测峰值振动速度 Vpk(test) 与实测RMS振动速度 Vrms(test) 满足 Vpk(test) = Vrms(test) × 3.5。仅输入其中一项时，系统将在失去焦点后自动补齐另一项。未录入实测数据时，分级结果将显示“待录入”。
             </div>
           </div>
         </div>
@@ -305,11 +321,11 @@
             </div>
             <div class="form-row form-row-equal-4">
               <div class="form-group">
-                <label>插值 K 值</label>
+                <label>构型系数 K</label>
                 <input type="text" :value="fmt(disp.k, 4)" readonly>
               </div>
               <div class="form-group">
-                <label>使用频率 fn (Hz)</label>
+                <label>典型固有频率 fn (Hz)</label>
                 <input type="text" :value="fmt(disp.fn, 2)" readonly>
               </div>
               <div class="form-group">
@@ -335,7 +351,7 @@
                 <div class="value">{{ grade.allowVpText }}</div>
               </div>
               <div class="result-item" @click="openResultMetric('allowVr')">
-                <div class="label">RMS 速度限值 V(allow,rms)</div>
+                <div class="label">RMS速度限值 V(allow,rms)</div>
                 <div class="value">{{ grade.allowVrText }}</div>
               </div>
               <div class="result-item" @click="openResultMetric('ratioPeak')">
@@ -343,11 +359,11 @@
                 <div class="value">{{ grade.ratioPeakText }}</div>
               </div>
               <div class="result-item" @click="openResultMetric('ratioRms')">
-                <div class="label">RMS 倍率 ratio_rms</div>
+                <div class="label">RMS超标倍率 ratio_rms</div>
                 <div class="value">{{ grade.ratioRmsText }}</div>
               </div>
               <div class="result-item" @click="openResultMetric('kInterp')">
-                <div class="label">插值 K 值</div>
+                <div class="label">构型系数 K</div>
                 <div class="value">{{ fmt(disp.k, 4) }}</div>
               </div>
               <div class="result-item" @click="openResultMetric('deltaN')">
@@ -355,7 +371,7 @@
                 <div class="value">{{ grade.deltaNText }}</div>
               </div>
               <div class="result-item" @click="openResultMetric('allowDp')">
-                <div class="label">允许位移峰值 δ(allow) (μm)</div>
+                <div class="label">许用挠度 δ(allow) (μm)</div>
                 <div class="value">{{ grade.allowDpText }}</div>
               </div>
               <div class="result-item" @click="openResultMetric('deltaTest')">
@@ -363,11 +379,11 @@
                 <div class="value">{{ grade.deltaTestText }}</div>
               </div>
               <div class="result-item" @click="openResultMetric('ratioDisp')">
-                <div class="label">位移法 Ratio_δ</div>
+                <div class="label">位移倍率 Ratio_δ</div>
                 <div class="value">{{ grade.ratioDispText }}</div>
               </div>
               <div class="result-item" @click="openResultMetric('ratioFinal')">
-                <div class="label">最终定级基准倍率 Ratio_final</div>
+                <div class="label">最终超标倍率 Ratio_final</div>
                 <div class="value">{{ grade.ratioFinalText }}</div>
               </div>
               <div class="result-item" @click="openResultMetric('gradeBadge')">
@@ -387,12 +403,12 @@
           <div class="card-body">
             <div class="form-row form-row-equal-4">
               <div class="form-group">
-                <label>动应力实测值 σ_d (MPa)</label>
+                <label>实测动应力 σ_d (MPa)</label>
                 <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="stress.actual" @input="scheduleStressCalc" maxlength="32">
               </div>
               <div class="form-group">
                 <label>疲劳限值 σ_limit (MPa)</label>
-                <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="stress.limit" @input="scheduleStressCalc" maxlength="32">
+                <input v-input-check="{ maxLength: 32, kind: 'number' }" type="number" step="0.1" v-model.number="stress.limit" placeholder="按工况计算，可手填" @input="manualStressLimit = stress.limit; scheduleStressCalc()" maxlength="32">
               </div>
               <div class="form-group">
                 <label>判定结果</label>
@@ -434,7 +450,7 @@
                     <th>峰值速度限值</th>
                     <th>RMS速度限值</th>
                     <th>是否超限</th>
-                    <th>风险等级</th>
+                    <th>振动校核风险等级</th>
                     <th>创建时间</th>
                   </tr>
                 </thead>
@@ -496,6 +512,7 @@ import LofTraceDrawer from "./components/LofTraceDrawer";
 import LofSegmentSelect from "./components/LofSegmentSelect";
 import directoryMixin from "./directoryMixin";
 import api from "./api";
+import conditionResultsMixin from "./conditionResultsMixin";
 import { num, pickNum, fmt } from "./utils";
 import "./lof.css";
 
@@ -505,28 +522,28 @@ const DEFAULT_C0 = 3.5;
 const DEFAULT_BETA = 13.42;
 
 const SMALL_PIPE_METRICS = {
-  lp: { name: "有效长度 lp", meaning: "参与小支管振动计算的各有效管段长度之和。", formula: "lp = ΣLp,i（仅统计 Lp,i > 0 的管段）" },
+  lp: { name: "总长 lp", meaning: "参与小支管振动计算的各有效管段长度之和。", formula: "lp = ΣLp,i（仅统计 Lp,i > 0 的管段）" },
   mp0: { name: "管段单位长度质量 mp0", meaning: "小支管管材沿有效长度折算的单位长度质量。", formula: "mp0 = 1000 × Σmsp,i / lp" },
   mf0: { name: "流体单位长度质量 mf0", meaning: "管内流体沿有效长度折算的单位长度质量。", formula: "mf0 = 1000 × Σmsf,i / lp" },
   min0: { name: "保温层单位长度质量 min0", meaning: "保温材料沿有效长度折算的单位长度质量。", formula: "min0 = 1000 × Σmsin,i / lp" },
-  Cm: { name: "阀门质量修正系数 Cm", meaning: "附加阀门质量与小支管自身质量的比值。", formula: "Cm = Σmv,i / Σmsp,i" },
-  C1: { name: "质量修正系数 C1", meaning: "根据阀门附加质量修正振动速度限值。", formula: "Cm = 0 时 C1 = 1；Cm > 0 时 C1 = 0.529 × Cm^-0.46" },
-  C3: { name: "密度修正系数 C3", meaning: "考虑流体和保温层附加质量的修正系数。", formula: "C3 = √(1 + (mf0 + min0) / mp0)" },
-  C2K2: { name: "焊缝类型修正系数 C2K2", meaning: "按照小支管根部焊缝形式选取的疲劳修正系数。", formula: "承插焊取4.2；对焊或其他形式取2.0。" },
-  C4: { name: "端部条件修正系数 C4", meaning: "根据小支管结构端部条件选取的修正系数。", formula: "直管段1.00；简支悬臂1.33；Z型弯头0.74；U型弯头0.83。" }
+  Cm: { name: "集中质量比 Cm", meaning: "附加阀门质量与小支管自身质量的比值。", formula: "Cm = Σmv,i / Σmsp,i" },
+  C1: { name: "修正系数 C1", meaning: "根据阀门附加质量修正振动速度限值。", formula: "Cm = 0 时 C1 = 1；Cm > 0 时 C1 = 0.529 × Cm^-0.46" },
+  C3: { name: "附加质量修正 C3", meaning: "考虑流体和保温层附加质量的修正系数。", formula: "C3 = √(1 + (mf0 + min0) / mp0)" },
+  C2K2: { name: "应力指数×应力集中 C2K2", meaning: "按照小支管根部焊缝形式选取的疲劳修正系数。", formula: "承插焊取4.2；对焊或其他形式取2.0。" },
+  C4: { name: "端部条件修正 C4", meaning: "根据小支管结构端部条件选取的修正系数。", formula: "直管段1.00；简支悬臂1.33；Z型弯头0.74；U型弯头0.83。" }
 };
 
 const RESULT_METRICS = {
   allowVp: { name: "峰值速度限值 V(allow,pk)", meaning: "当前管段在速度法下允许的峰值振动速度。", formula: "V(allow,pk) = (C1 × C4 / (C3 × C5)) × (β × Sel / C2K2)" },
-  allowVr: { name: "RMS 速度限值 V(allow,rms)", meaning: "由峰值速度限值换算得到的均方根速度限值。", formula: "V(allow,rms) = V(allow,pk) / C0" },
-  ratioPeak: { name: "峰值速度超标倍率 Ratio_pk", meaning: "实测峰值速度相对于峰值速度限值的倍率。", formula: "Ratio_pk = Vpk(test) / V(allow,pk)" },
-  ratioRms: { name: "RMS 倍率 Ratio_rms", meaning: "实测RMS速度相对于RMS速度限值的倍率。", formula: "Ratio_rms = Vrms(test) / V(allow,rms)" },
-  kInterp: { name: "插值 K 值", meaning: "根据结构构型和双跨跨比选取或插值得到的位移系数。", formula: "常规直管单跨0.003；纯悬臂直管0.027；悬臂弯头自由端0.030；导向端0.012；双跨弯头按跨比r分段插值。" },
+  allowVr: { name: "RMS速度限值 V(allow,rms)", meaning: "由峰值速度限值换算得到的均方根速度限值。", formula: "V(allow,rms) = V(allow,pk) / C0" },
+  ratioPeak: { name: "峰值速度超标倍率 Ratio_pk", meaning: "实测峰值振动速度相对于峰值速度限值的倍率。", formula: "Ratio_pk = Vpk(test) / V(allow,pk)" },
+  ratioRms: { name: "RMS超标倍率 Ratio_rms", meaning: "实测RMS振动速度相对于RMS速度限值的倍率。", formula: "Ratio_rms = Vrms(test) / V(allow,rms)" },
+  kInterp: { name: "构型系数 K", meaning: "根据结构构型和双跨跨比选取或插值得到的位移系数。", formula: "常规直管单跨0.003；纯悬臂直管0.027；悬臂弯头自由端0.030；导向端0.012；双跨弯头按跨比r分段插值。" },
   deltaN: { name: "名义位移 δn", meaning: "由结构系数、管长和外径计算的名义振动位移。", formula: "δn = K × L² / (Do × 144)" },
-  allowDp: { name: "允许位移峰值 δ(allow)", meaning: "结合材料疲劳限值和焊缝修正后的允许位移。", formula: "δ(allow) = Sel × δn / (C2K2 × σn)，其中σn = 68.95 MPa" },
+  allowDp: { name: "许用挠度 δ(allow)", meaning: "结合材料疲劳限值和焊缝修正后的许用挠度。", formula: "δ(allow) = Sel × δn / (C2K2 × σn)，其中σn = 68.95 MPa" },
   deltaTest: { name: "实测挠度 δ(test)", meaning: "现场振动测量或历史监测录入的实际位移峰值。", formula: "δ(test) = 人工录入的实测挠度" },
-  ratioDisp: { name: "位移法 Ratio_δ", meaning: "实测挠度相对于允许位移峰值的倍率。", formula: "Ratio_δ = δ(test) / δ(allow)" },
-  ratioFinal: { name: "最终定级基准倍率 Ratio_final", meaning: "速度法和位移法各倍率中的最大值，是振动等级的最终判定依据。", formula: "Ratio_final = max(Ratio_pk, Ratio_rms, Ratio_δ)" },
+  ratioDisp: { name: "位移倍率 Ratio_δ", meaning: "实测挠度相对于许用挠度的倍率。", formula: "Ratio_δ = δ(test) / δ(allow)" },
+  ratioFinal: { name: "最终超标倍率 Ratio_final", meaning: "速度法和位移法各倍率中的最大值，是振动等级的最终判定依据。", formula: "Ratio_final = max(Ratio_pk, Ratio_rms, Ratio_δ)" },
   gradeBadge: { name: "振动等级", meaning: "按照最终倍率划分的0至3级振动风险。", formula: "Ratio_final≤0.7为0安全；≤1.0为1关注；≤1.5为2预警；>1.5为3高危。" }
 };
 
@@ -591,14 +608,18 @@ function normalizeEndCondition(value) {
 }
 
 export default {
-  mixins: [directoryMixin],
+  mixins: [conditionResultsMixin, directoryMixin],
   components: { LofTraceDrawer, LofSegmentSelect },
   data() {
     const form = defaultForm();
     return {
+      assessmentPage: "vibrationCheck",
       smallTab: "input",
       pipeRows: [0, 1, 2],
       form: form,
+      // 工况快照仅供回显，只有用户主动输入的覆盖值才能用于下一次多工况校核。
+      manualFatigue: null,
+      manualStressLimit: null,
       kks: "",
       mainLofText: "-",
       calcResult: null,
@@ -649,6 +670,17 @@ export default {
       historyTotal: 0
     };
   },
+  computed: {
+    // 历史仅看本版本保存的单重，缺少快照的旧版继续展示原分段输入。
+    spanValveMass() {
+      if (this.conditionVersion) return (this.calcResult || {}).spanValveMass || null;
+      return (this.currentSegment || {}).spanValveMass || null;
+    },
+    valveWeights() {
+      const weights = (this.spanValveMass || {}).massByNode || {};
+      return Object.keys(weights).map(node => node + " " + weights[node] + " kg");
+    }
+  },
   methods: {
     fmt: fmt,
     round(value, digits) {
@@ -660,6 +692,8 @@ export default {
       this.invalidateSegmentRequests();
       const form = defaultForm();
       this.form = form;
+      this.manualFatigue = null;
+      this.manualStressLimit = null;
       this.kks = "";
       this.measure = {
         position: "",
@@ -688,6 +722,11 @@ export default {
     },
     onSegmentLoaded(detail) {
       this.applySegment(detail);
+      this.syncLiveCondition();
+    },
+    applyOperatingCondition(row) {
+      this.form.operatingTemp = row.operatingTemperatureC;
+      this.form.rho_f = [1, 2, 3].map(() => row.mediumDensityKgM3);
     },
     applySegment(detail) {
       if (!detail) return;
@@ -714,19 +753,20 @@ export default {
       detail = detail || {};
       const maintained = detailVibration(detail);
       const p = maintained.parameters;
-      ["Do", "tp", "Lp", "mv", "rho_p", "rho_f", "rho_in", "tin"].forEach((key, index) => {
-        const apiKeys = ["do", "tp", "lp", "mv", "materialDensity", "fluidDensity", "insulationDensity", "insulationThickness"];
+      ["Do", "tp", "Lp", "rho_p", "rho_in", "tin"].forEach((key, index) => {
+        const apiKeys = ["do", "tp", "lp", "materialDensity", "insulationDensity", "insulationThickness"];
         this.form[key] = [1, 2, 3].map(i => p[apiKeys[index] + i]);
       });
-      this.form.Sa_T = p.fatigueLimit;
-      this.form.operatingTemp = p.operatingTemperature;
+      this.manualFatigue = null;
+      this.form.Sa_T = null;
       this.measure = {position: maintained.measuredVibration.position,
         vp: maintained.measuredVibration.peakVelocity, vr: maintained.measuredVibration.rmsVelocity,
         freq: maintained.measuredVibration.measuredFrequency};
       this.form.measuredPeak = this.measure.vp;
       this.form.measuredRms = this.measure.vr;
       this.stress.actual = maintained.dynamicStress.actualStress;
-      this.stress.limit = maintained.dynamicStress.stressLimit;
+      this.manualStressLimit = null;
+      this.stress.limit = null;
     },
     autoConfigFromSegment(seg) {
       const support = (seg && (seg.supportTypeValue || seg.supportTypeName || seg.supportType || seg.support || seg.stiffnessGrade)) || "";
@@ -769,6 +809,10 @@ export default {
      * 清除上一次后端校核结果，防止参数修改后继续展示失效结果。
      */
     resetEvaluationResult() {
+      this.form.mv = [null, null, null];
+      this.clearConditionResults();
+      this.form.Sa_T = this.manualFatigue;
+      this.stress.limit = this.manualStressLimit;
       this.calcResult = null;
       this.calcErrors = [];
       this.grade = {
@@ -803,15 +847,12 @@ export default {
           do1: this.form.Do[0],
           tp1: this.form.tp[0],
           lp1: this.form.Lp[0],
-          mv1: this.form.mv[0],
           do2: this.form.Do[1],
           tp2: this.form.tp[1],
           lp2: this.form.Lp[1],
-          mv2: this.form.mv[1],
           do3: this.form.Do[2],
           tp3: this.form.tp[2],
           lp3: this.form.Lp[2],
-          mv3: this.form.mv[2],
           materialDensity1: this.form.rho_p[0],
           materialDensity2: this.form.rho_p[1],
           materialDensity3: this.form.rho_p[2],
@@ -827,7 +868,7 @@ export default {
           weldType: this.form.weldType,
           endCondition: this.form.endCondition,
           operatingTemperature: this.form.operatingTemp,
-          fatigueLimit: this.form.Sa_T,
+          fatigueLimit: this.manualFatigue === "" ? null : this.manualFatigue,
           c5: this.form.C5,
           c0: this.form.C0,
           beta: this.form.beta
@@ -845,13 +886,13 @@ export default {
           naturalFrequency: this.disp.fn,
           pipeLength: this.form.Lp[0] == null ? null : Number(this.form.Lp[0]) / 1000,
           outerDiameter: this.form.Do[0],
-          allowableStress: this.form.Sa_T,
+          allowableStress: this.manualFatigue === "" ? null : this.manualFatigue,
           c2k2: null,
           measuredDisplacement: this.disp.deltaTest
         },
         dynamicStress: {
           actualStress: this.stress.actual,
-          stressLimit: this.stress.limit
+          stressLimit: this.manualStressLimit === "" ? null : this.manualStressLimit
         },
         remarks: this.remarks || null
       };
@@ -925,7 +966,7 @@ export default {
           this.stress.warn = "自动升级为 3 级高危，LOF 强制上调至 ≥0.8";
         } else {
           this.stress.result = "待录入";
-          this.stress.warn = "请录入动应力实测值和疲劳限值后重新执行校核";
+          this.stress.warn = "请录入实测动应力和疲劳限值后重新执行校核";
         }
       }
     },
@@ -945,7 +986,7 @@ export default {
           this.$message.error((res && res.msg) || "振动校核失败");
           return;
         }
-        this.applyBackendResult(res.data);
+        this.showConditionResults(res.data);
         this.$message.success((res && res.msg) || "振动校核完成");
       }).catch(error => {
         if (!isCurrent()) return;
@@ -974,7 +1015,7 @@ export default {
           this.$message.error((res && res.msg) || "保存失败");
           return;
         }
-        if (JSON.stringify(this.buildPayload()) === JSON.stringify(payload)) this.applyBackendResult(res.data);
+        if (JSON.stringify(this.buildPayload()) === JSON.stringify(payload)) this.showConditionResults(res.data);
         this.$message.success((res && res.msg) || "保存成功");
         this.historyCurrent = 1;
         this.loadHistoryPage();
@@ -1039,14 +1080,17 @@ export default {
           this.$message.error((res && res.msg) || "历史详情加载失败");
           return;
         }
-        this.applyHistoryInputs(res.data && res.data.inputs);
-        this.applyBackendResult(res.data);
+        this.showConditionResults(res.data, true);
       }).catch(error => {
         if (!isCurrent()) return;
         this.$message.error(this.errorMessage(error, "历史详情加载失败"));
       });
     },
     applyHistoryInputs(inputs) {
+      if (this.viewingHistory) {
+        this.manualFatigue = null;
+        this.manualStressLimit = null;
+      }
       if (!inputs) return;
       const parameters = inputs.parameters || {};
       const measured = inputs.measuredVibration || {};
@@ -1107,27 +1151,36 @@ export default {
       const result = this.calcResult || {};
       const segments = result.segs || [];
       const baseRows = [
-        { label: "有效长度 lp", value: result.lp == null ? "-" : result.lp + " mm" },
+        { label: "总长 lp", value: result.lp == null ? "-" : result.lp + " mm" },
         { label: "管段单位长度质量 mp0", value: result.mp0 },
         { label: "流体单位长度质量 mf0", value: result.mf0 },
         { label: "保温层单位长度质量 min0", value: result.min0 },
-        { label: "阀门质量修正系数 Cm", value: result.Cm },
+        { label: "集中质量比 Cm", value: result.Cm },
         { label: "焊缝类型", value: this.form.weldType || "-" },
         { label: "端部条件", value: this.form.endCondition || "-" }
       ];
+      if (this.spanValveMass && (name === "Cm" || name === "C1")) {
+        baseRows.push({ label: "跨距阀门集中质量 mv", value: this.spanValveMass.totalKg + " kg" });
+        const weights = this.spanValveMass.massByNode || {};
+        Object.keys(weights).forEach(node => baseRows.push({ label: node + " 单重", value: weights[node] + " kg" }));
+      }
       if (["lp", "mp0", "mf0", "min0", "Cm"].indexOf(name) >= 0) {
         segments.forEach((segment, index) => {
           baseRows.push({ label: "管段" + (index + 1) + "长度 Lp", value: this.form.Lp[index] == null ? "-" : this.form.Lp[index] + " mm" });
           baseRows.push({ label: "管段" + (index + 1) + "管材质量 msp", value: segment.msp });
           baseRows.push({ label: "管段" + (index + 1) + "流体质量 msf", value: segment.msf });
           baseRows.push({ label: "管段" + (index + 1) + "保温质量 msin", value: segment.msin });
-          baseRows.push({ label: "管段" + (index + 1) + "阀门质量 mv", value: this.form.mv[index] });
+          if (this.conditionVersion && !this.spanValveMass) {
+            baseRows.push({ label: "管段" + (index + 1) + "阀门质量 mv", value: this.form.mv[index] });
+          }
         });
       }
       return baseRows;
     },
     openMetric(name, value) {
-      const meta = SMALL_PIPE_METRICS[name] || { name: name, meaning: "小支管振动计算中间参数。", formula: "由当前小支管输入参数计算。" };
+      const meta = name === "Cm" && this.spanValveMass
+        ? { name: "集中质量比 Cm", meaning: "本跨距全部阀门单重合计与有效管段自重合计的比值。", formula: "Cm = 跨距阀门集中质量 / Σmsp,i" }
+        : SMALL_PIPE_METRICS[name] || { name: name, meaning: "小支管振动计算中间参数。", formula: "由当前小支管输入参数计算。" };
       this.drawerTrace = {
         title: meta.name + " 计算详情",
         sections: [
@@ -1150,13 +1203,13 @@ export default {
           { label: "C2K2", value: result.C2K2 }
         ],
         allowVr: [{ label: "峰值速度限值", value: this.grade.allowVpText }, { label: "换算系数 C0", value: this.form.C0 }],
-        ratioPeak: [{ label: "实测峰值速度", value: this.measure.vp }, { label: "峰值速度限值", value: this.grade.allowVpText }],
-        ratioRms: [{ label: "实测RMS速度", value: this.measure.vr }, { label: "RMS速度限值", value: this.grade.allowVrText }],
+        ratioPeak: [{ label: "实测峰值振动速度", value: this.measure.vp }, { label: "峰值速度限值", value: this.grade.allowVpText }],
+        ratioRms: [{ label: "实测RMS振动速度", value: this.measure.vr }, { label: "RMS速度限值", value: this.grade.allowVrText }],
         kInterp: [{ label: "结构构型", value: this.disp.config }, { label: "第一跨 L1", value: this.disp.l1 }, { label: "第二跨 L2", value: this.disp.l2 }, { label: "跨比 r", value: this.disp.rText }],
         deltaN: [{ label: "K", value: this.disp.k }, { label: "管长 L", value: displacement.pipeLength }, { label: "外径 Do", value: this.form.Do[0] }],
         allowDp: [{ label: "Sel", value: this.form.Sa_T }, { label: "名义位移 δn", value: this.grade.deltaNText }, { label: "C2K2", value: result.C2K2 }, { label: "σn", value: "68.95 MPa" }],
         deltaTest: [{ label: "测点位置", value: this.measure.position }, { label: "实测挠度", value: this.grade.deltaTestText }],
-        ratioDisp: [{ label: "实测挠度", value: this.grade.deltaTestText }, { label: "允许位移", value: this.grade.allowDpText }],
+        ratioDisp: [{ label: "实测挠度", value: this.grade.deltaTestText }, { label: "许用挠度", value: this.grade.allowDpText }],
         ratioFinal: [{ label: "Ratio_pk", value: this.grade.ratioPeakText }, { label: "Ratio_rms", value: this.grade.ratioRmsText }, { label: "Ratio_δ", value: this.grade.ratioDispText }],
         gradeBadge: [{ label: "Ratio_final", value: this.grade.ratioFinalText }, { label: "动应力校核结果", value: this.stress.result }]
       };

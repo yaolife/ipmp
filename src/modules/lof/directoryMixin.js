@@ -75,6 +75,7 @@ export default {
               supportTypeName: resolved.supportTypeName,
               supportTypeValue: resolved.supportTypeValue,
               components: resolved.components || [],
+              spanValveMass: resolved.spanValveMass || null,
               operatingCondition: resolved.operatingCondition || null
             });
           }

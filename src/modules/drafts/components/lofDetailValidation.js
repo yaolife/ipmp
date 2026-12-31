@@ -34,27 +34,27 @@ export function lofDetailValidationErrors(form) {
       check("tm05Lp" + i, prefix + "长度 Lp", false);
       check("tm05Mv" + i, prefix + "阀门集中质量 mv", false);
       check("tm05MaterialDensity" + i, prefix + "管材密度", true);
-      check("tm05FluidDensity" + i, prefix + "流体密度", false);
+      check("tm05FluidDensity" + i, prefix + "介质密度", false);
       check("tm05InsulationDensity" + i, prefix + "保温层密度", false);
       check("tm05InsulationThickness" + i, prefix + "保温层厚度", false);
     });
-    check("tm05PeakVelocity", "实测峰值速度", false);
-    check("tm05RmsVelocity", "实测RMS速度", false);
+    check("tm05PeakVelocity", "实测峰值振动速度", false);
+    check("tm05RmsVelocity", "实测RMS振动速度", false);
     check("tm05Frequency", "实测振动主频", false);
     check("tm05DynamicStress", "实测动应力", false);
-    check("fatigueLimit", "疲劳极限", true);
+    check("fatigueLimit", "材料常温疲劳极限", true);
   } else if (type === 22 || type === 23) {
     geometry("sbcOuterDiameter", "sbcWallThickness", "支管外径", "支管壁厚");
     geometry("parentOuterDiameter", "parentWallThickness", "母管外径", "母管壁厚");
     geometry("sbcDiscontinuityDiameter", "sbcDiscontinuityThickness", "不连续点1支管外径", "不连续点1支管壁厚");
-    check("sbcLength", "支管总长度", true);
+    check("sbcLength", "支管长度", true);
     check("sbcSupportSpan", "支撑跨距", false);
     check("sbcFirstSpanLength", "第一侧/第一跨长度", false);
     check("sbcSubSpanLength", "第二侧/后续跨长度", false);
     check("sbcEndALength", "端部A长度", false);
     check("sbcEndBLength", "端部B长度", false);
     check("sbcMassFlow", "母管质量流量", false);
-    check("fluidDensity", "流体密度", false);
+    check("fluidDensity", "介质密度", false);
     check("sbcValveCount", "阀门数量", false);
     check("sbcSideBValveCount", "第二侧阀门数量", false);
     if (present("sbcMainLof") && (!Number.isFinite(value("sbcMainLof")) || value("sbcMainLof") < 0 || value("sbcMainLof") > 1)) {
@@ -74,22 +74,22 @@ export function lofDetailValidationErrors(form) {
     }
   } else if (type === 13) {
     geometry("parentOuterDiameter", "parentWallThickness", "母管外径", "母管壁厚");
-    check(d.Ltw == null ? "ltw" : "Ltw", "套管支撑点到尖端长度", true);
+    check(d.Ltw == null ? "ltw" : "Ltw", "支撑点到套管尖端长度", true);
     check("dtw", "套管内孔直径", false);
     check("elasticModulus", "弹性模量", true);
     check("materialDensity", "管材密度", true);
-    check("fluidDensity", "流体密度", true);
-    check("fluidViscosity", "介质粘度", true);
-    check("maxVelocity", "最大流速", true);
+    check("fluidDensity", "介质密度", true);
+    check("fluidViscosity", "动力粘度系数", true);
+    check("maxVelocity", "运行流速", true);
     const twType = ({"直型": 0, "锥型": 1, "台阶型": 2})[d.twType];
     const tw = twType == null ? (present("twType") ? value("twType") : null) : twType;
     if (tw === 0) bore("outerDiameter", "直型套管外径");
     else if (tw === 1 || tw === 2) {
-      bore("twBaseDiameter", "套管底座外径D1");
-      bore("twTipDiameter", "套管尖端外径D2");
+      bore("twBaseDiameter", "锥形底座外径D1");
+      bore("twTipDiameter", "锥形尖端外径D2");
       if (tw === 2) {
-        check("twLargeSectionLength", "套管大直径段长度L1", true);
-        check("twSmallSectionLength", "套管小直径段长度L2", true);
+        check("twLargeSectionLength", "台阶型最大直径段长度L1", true);
+        check("twSmallSectionLength", "台阶型较小直径段长度L2", true);
       }
     }
   }

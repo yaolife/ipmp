@@ -19,7 +19,7 @@
         <div class="table-button lof-condition-actions">
           <el-button type="primary" size="small" icon="el-icon-plus" @click="openCreate">新增</el-button>
           <el-button size="small" icon="el-icon-upload2" @click="openImport">导入Excel</el-button>
-          <el-button size="small" icon="el-icon-download" @click="downloadTemplate">下载模板</el-button>
+          <el-button size="small" icon="el-icon-download" title="每行填写一种运行工况，同一跨距的多种工况请分行填写" @click="downloadTemplate">下载模板</el-button>
           <el-button size="small" icon="el-icon-document" @click="exportExcel">导出Excel</el-button>
         </div>
         <el-row class="cud__table--list" :style="{ height: computedTableHeight + 'px' }">
@@ -28,7 +28,9 @@
           <el-table-column prop="segmentNo" label="跨距编号" min-width="140" fixed="left" align="center"></el-table-column>
           <el-table-column prop="unitNo" label="机组" width="90" align="center"></el-table-column>
           <el-table-column prop="systemCode" label="系统" width="100" align="center"></el-table-column>
-          <el-table-column prop="operatingCondition" label="运行工况（多选）" min-width="220" align="center" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="operatingCondition" label="运行工况" min-width="220" align="center" show-overflow-tooltip>
+            <template slot-scope="{ row }">{{ conditionOptions[row.operatingCondition] || row.legacyCondition || "待确认" }}</template>
+          </el-table-column>
           <el-table-column prop="operatingTemperatureC" label="运行温度（℃）" min-width="150" align="center"></el-table-column>
           <el-table-column prop="operatingPressureMpa" label="运行压力（MPa）" min-width="160" align="center"></el-table-column>
           <el-table-column prop="mediumType" label="介质类型（自动）" min-width="160" align="center"></el-table-column>
@@ -36,9 +38,9 @@
           <el-table-column prop="massFlowKgS" label="质量流量（kg/s）" min-width="170" align="center"></el-table-column>
           <el-table-column prop="operatingVelocityMS" label="运行流速（m/s，自动）" min-width="210" align="center"></el-table-column>
           <el-table-column prop="fluidKineticEnergy" label="流体动能ρv²（自动）" min-width="200" align="center"></el-table-column>
-          <el-table-column prop="dynamicViscosityPaS" label="动力粘度（Pa·s）" min-width="170" align="center"></el-table-column>
+          <el-table-column prop="dynamicViscosityPaS" label="动力粘度系数（Pa·s）" min-width="170" align="center"></el-table-column>
           <el-table-column prop="maxFluidKineticEnergy" label="工艺流体最大动能（自动）" min-width="230" align="center"></el-table-column>
-          <el-table-column prop="historicalVibrationFeedback" label="历史振动反馈" min-width="190" align="center" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="historicalVibrationFeedback" label="类似管道振动经验反馈" min-width="190" align="center" show-overflow-tooltip></el-table-column>
           <el-table-column prop="gasMolecularWeightGMol" label="气体分子量（g/mol）" min-width="190" align="center"></el-table-column>
           <el-table-column prop="specificHeatRatio" label="比热容γ（自动）" min-width="170" align="center"></el-table-column>
           <el-table-column prop="fluidBulkModulusPa" label="流体体积模量（自动）" min-width="200" align="center"></el-table-column>
@@ -77,9 +79,9 @@
             <el-option v-for="item in basicOptions" :key="item.id" :label="basicLabel(item)" :value="item.id"></el-option>
           </el-select>
         </el-form-item>
-        <el-form-item label="运行工况（可多选）">
-          <el-select v-model="form.conditionValues" multiple filterable allow-create default-first-option clearable placeholder="选择或输入工况，多个值保存为逗号分隔" style="width:100%">
-            <el-option v-for="item in conditionOptions" :key="item" :label="item" :value="item"></el-option>
+        <el-form-item label="运行工况" required>
+          <el-select v-model="form.operatingCondition" placeholder="请选择运行工况" style="width:100%">
+            <el-option v-for="(item, code) in conditionOptions" :key="code" :label="item" :value="code"></el-option>
           </el-select>
         </el-form-item>
         <el-row :gutter="18">
@@ -170,21 +172,24 @@ export default {
     },
     async openCreate() {
       this.editing = false;
-      this.form = { basicInfoId: "", conditionValues: [], operatingTemperatureC: null, operatingPressureMpa: null, massFlowKgS: null, gasMolecularWeightGMol: null };
+      this.form = { basicInfoId: "", operatingCondition: null, operatingTemperatureC: null, operatingPressureMpa: null, massFlowKgS: null, gasMolecularWeightGMol: null };
       this.dialogVisible = true;
       await this.searchBasicInfo("");
     },
     async openEdit(row) {
       this.editing = true;
-      this.form = { id: row.id, basicInfoId: row.basicInfoId, conditionValues: (row.operatingCondition || "").split(",").filter(Boolean), operatingTemperatureC: row.operatingTemperatureC, operatingPressureMpa: row.operatingPressureMpa, massFlowKgS: row.massFlowKgS, gasMolecularWeightGMol: row.gasMolecularWeightGMol };
+      this.form = { id: row.id, basicInfoId: row.basicInfoId, operatingCondition: row.operatingCondition, operatingTemperatureC: row.operatingTemperatureC, operatingPressureMpa: row.operatingPressureMpa, massFlowKgS: row.massFlowKgS, gasMolecularWeightGMol: row.gasMolecularWeightGMol };
       this.basicOptions = [{ id: row.basicInfoId, segmentNo: row.segmentNo, unitNo: row.unitNo, systemCode: row.systemCode }];
       this.dialogVisible = true;
     },
     async save() {
       if (!this.editing && !this.form.basicInfoId) { this.$message.warning("请选择关联跨距"); return; }
+      if (this.form.operatingCondition == null) {
+        this.$message.warning("请选择运行工况");
+        return;
+      }
       this.saving = true;
-      const payload = Object.assign({}, this.form, { operatingCondition: (this.form.conditionValues || []).join(",") });
-      delete payload.conditionValues;
+      const payload = Object.assign({}, this.form);
       try {
         this.result(this.editing ? await api.update(payload) : await api.create(payload));
         this.$message.success("保存成功");
@@ -213,7 +218,7 @@ export default {
       } catch (error) { this.$message.error(error.message || "导入失败"); }
       finally { this.loading = false; event.target.value = ""; }
     },
-    async downloadTemplate() { try { saveAs((await api.template()).data, "LOF工况信息导入模板.xlsx"); } catch (error) { this.$message.error("模板下载失败"); } },
+    async downloadTemplate() { try { saveAs((await api.template()).data, "跨距工况批量导入模板.xlsx"); } catch (error) { this.$message.error("模板下载失败"); } },
     async exportExcel() { try { saveAs((await api.exportExcel(this.query)).data, "LOF工况信息.xlsx"); } catch (error) { this.$message.error("导出失败"); } }
   }
 };

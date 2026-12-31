@@ -3,9 +3,9 @@
     <div class="cud__scroll--div">
       <el-card>
         <query-form
-          :key="kind"
+          :key="queryKey"
           :validate-input="true"
-          :queryFormId="'componentInfo-' + kind"
+          :queryFormId="'componentInfo-' + queryKey"
           :queryFields="queryFields"
           :loading="loading"
           :showMoreSetting="false"
@@ -17,7 +17,11 @@
         ></query-form>
       </el-card>
       <el-card>
-        <div class="table-button">
+        <div class="table-button" :class="{ 'equipment-actions': kind === 'equipment' }">
+          <el-radio-group v-if="kind === 'equipment'" v-model="equipmentCategory" size="small"
+            :disabled="saving || importing || exporting" @change="switchEquipment" aria-label="设备维护分类">
+            <el-radio-button v-for="item in library.categories" :key="item.code" :label="item.code">{{ item.title }}</el-radio-button>
+          </el-radio-group>
           <el-button size="small" :disabled="importing" @click="downloadTemplate">下载模板</el-button>
           <el-button size="small" :loading="exporting" @click="exportExcel">导出</el-button>
           <el-button size="small" type="primary" :loading="importing" @click="openImport">导入</el-button>
@@ -45,9 +49,10 @@
               </template>
             </el-table-column>
             <el-table-column v-if="!isDirectLibrary && kind !== 'equipment'" prop="parentName" label="关联主管段" min-width="170" align="center" header-align="center" show-overflow-tooltip></el-table-column>
-            <el-table-column label="操作" width="80" fixed="right" align="center" header-align="center">
+            <el-table-column label="操作" :width="kind === 'equipment' ? 124 : 80" fixed="right" align="center" header-align="center">
               <template slot-scope="scope">
                 <el-button v-if="!scope.row.hasChildren" type="text" size="small" class="cud-common-operate-edit" @click="openEdit(scope.row)">编辑</el-button>
+                <el-button v-if="kind === 'equipment'" size="small" type="text" @click="openClassify(scope.row)">归类</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -71,6 +76,24 @@
         </el-row>
       </el-card>
     </div>
+    <el-dialog v-if="kind === 'equipment'" title="设备归类" :visible.sync="classifyVisible" width="470px"
+      :close-on-click-modal="false" :close-on-press-escape="!saving" :show-close="!saving" append-to-body>
+      <div class="component-identity">{{ form.nodeName }}　{{ form.deviceType || "未标注设备类型" }}</div>
+      <el-form label-width="90px" size="small">
+        <el-form-item label="当前分类">{{ library.label }}</el-form-item>
+        <el-form-item label="归入分类">
+          <el-select v-model="targetCategory" placeholder="请选择目标分类">
+            <el-option v-for="item in library.categories" :key="item.code" :label="item.title" :value="item.code"
+              :disabled="item.code === equipmentCategory"></el-option>
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <p>保存后可在目标分类中维护该设备，原始设备类型和已录入的参数都会保留。</p>
+      <div slot="footer">
+        <el-button size="small" :disabled="saving" @click="classifyVisible = false">取消</el-button>
+        <el-button type="primary" size="small" :loading="saving" :disabled="targetCategory == null" @click="classify">确认归类</el-button>
+      </div>
+    </el-dialog>
     <input ref="fileInput" type="file" accept=".xlsx,.xls" hidden @change="importExcel">
     <el-dialog :title="'编辑' + library.label + '信息'" :visible.sync="dialogVisible" width="900px" append-to-body
       :close-on-click-modal="false" :close-on-press-escape="!saving" :show-close="!saving" class="component-editor">
@@ -112,7 +135,8 @@
 
 <script>
 import createApi from "./api/componentInfo";
-import LIBRARIES from "./componentLibraryFields";
+import { downloadBlob } from "./api/downloadWorkbook";
+import LIBRARIES, { equipmentFields } from "./componentLibraryFields";
 import queryForm from "@/components/common/queryForm";
 import { throttle, calcHeight } from "@/utils/funcUtil";
 import { inputTextBytes, sanitizeInput } from "@/utils/inputValidation";
@@ -124,24 +148,41 @@ export default {
   components: { queryForm },
   props: { kind: { type: String, required: true } },
   data() {
-    return { query: { keyword: "", unitNo: undefined, current: 1, size: 10 }, appliedQuery: {},
+    return { equipmentCategory: 2, targetCategory: null, classifyVisible: false,
+      query: { keyword: "", unitNo: undefined, current: 1, size: 10 }, appliedQuery: {},
       records: [], total: 0, loading: false, tableKey: 0, requestId: 0, maxTableHeight: 0,
       form: {}, dialogVisible: false, saving: false, exporting: false,
       importing: false, importVisible: false, importFile: null };
   },
   computed: {
-    library() { return LIBRARIES[this.kind]; },
+    queryKey() { return this.kind === "equipment" ? this.kind + "-" + this.equipmentCategory : this.kind; },
+    library() {
+      const base = LIBRARIES[this.kind];
+      if (this.kind !== "equipment") return base;
+      const group = base.categories.find(item => item.code === this.equipmentCategory);
+      // 页面、维护表单和导入提示共用本分类的字段范围，保留设备原文供归类时核对。
+      return Object.assign({}, base, {
+        title: group.title, label: group.title, searchPlaceholder: group.search,
+        fields: equipmentFields(base, group),
+        importHelp: "请使用" + group.title + "的单页模板。维护列留空会清空原值，设备分类不一致时整批取消。" +
+          (group.code === 3 ? "归入分类留空时保留当前归属。" : "")
+      });
+    },
     fields() {
       return this.isDirectLibrary
         ? this.library.fields.filter(field => field.prop !== "componentType")
         : this.library.fields;
     },
-    isDirectLibrary() { return this.kind === "valve" || this.kind === "orifice"; },
+    isDirectLibrary() { return this.kind === "valve" || this.kind === "orifice" || this.kind === "equipment"; },
     editableFields() {
       const editableProps = this.library.editableProps;
-      return editableProps
+      const fields = editableProps
         ? this.fields.filter(field => editableProps.indexOf(field.prop) >= 0)
         : this.fields.filter(field => !field.readonly);
+      // 编辑和保存使用同一字段集合，切换为普通阀门后不再提交原有安装状态。
+      return this.kind === "valve" && !this.supportsNoiseReduction(this.form)
+        ? fields.filter(field => field.prop !== "noiseReductionValve")
+        : fields;
     },
     api() { return createApi(this.library.base, this.library.label); },
     computedTableHeight() { return this.maxTableHeight; },
@@ -159,7 +200,7 @@ export default {
       return rules;
     }
   },
-  watch: { kind() { this.dialogVisible = false; this.importVisible = false; this.importFile = null; this.reset(); this.$nextTick(this.initMaxHeight); } },
+  watch: { kind() { this.classifyVisible = false; this.dialogVisible = false; this.importVisible = false; this.importFile = null; this.reset(); this.$nextTick(this.initMaxHeight); } },
   created() { this.load(); },
   mounted() {
     this.initMaxHeight();
@@ -168,11 +209,50 @@ export default {
   },
   beforeDestroy() { this.requestId += 1; window.removeEventListener("resize", this.throttleFunc); },
   methods: {
+    switchEquipment() {
+      this.dialogVisible = false;
+      this.classifyVisible = false;
+      this.importVisible = false;
+      this.importFile = null;
+      this.total = 0;
+      this.reset();
+      this.$nextTick(this.initMaxHeight);
+    },
+    openClassify(row) {
+      this.form = Object.assign({}, row);
+      this.targetCategory = null;
+      this.classifyVisible = true;
+    },
+    async classify() {
+      if (this.saving || this.targetCategory == null) return;
+      this.saving = true;
+      try {
+        const destination = this.library.categories.find(item => item.code === this.targetCategory);
+        this.result(await this.api.update({
+          nodeName: this.form.nodeName, equipmentCategory: this.form.equipmentCategory, targetCategory: this.targetCategory
+        }));
+        this.classifyVisible = false;
+        this.$message.success(this.form.nodeName + " 已归入" + destination.title);
+        if (this.records.length === 1 && this.query.current > 1) this.query.current -= 1;
+        await this.load();
+      } catch (error) { this.$message.error(error.message || "归类失败"); }
+      finally { this.saving = false; }
+    },
     initMaxHeight() { calcHeight(this); },
     rowClass({ row }) { return row.hasChildren ? "component-parent-row" : ""; },
     inputRule(field) { return { maxLength: field.maxLength, maxBytes: field.maxBytes, kind: field.multiline ? "multiline" : "text" }; },
+    // 按类型选项的中文名称和原文分别匹配，原文可能为“低加安全阀”等复合名称。
+    supportsNoiseReduction(row) {
+      const field = this.fields.find(item => item.prop === "valveType");
+      const type = field.options.find(item => String(item.value) === String(row.valveType));
+      return [type ? type.label : row.valveType, row.valveTypeName]
+        .some(name => /调节阀|孔板|泄压阀|安全阀/.test(String(name || "").replace(/\s+/g, "")));
+    },
     formatCell(row, column, value) {
       if (row.hasChildren) return "";
+      if (this.kind === "valve" && column.property === "noiseReductionValve" && !this.supportsNoiseReduction(row)) {
+        return "不适用";
+      }
       if (value === null || value === undefined || value === "") return "—";
       const field = this.fields.find(item => item.prop === column.property);
       if (field && field.options) {
@@ -202,6 +282,7 @@ export default {
       this.tableKey += 1;
       this.records = [];
       this.appliedQuery = Object.assign({}, this.query);
+      if (this.kind === "equipment") this.appliedQuery.equipmentCategory = this.equipmentCategory;
       try {
         const page = this.result(await this.api.page(this.appliedQuery));
         if (id !== this.requestId) return;
@@ -259,6 +340,7 @@ export default {
       this.$refs.editForm.validate(async valid => {
         if (!valid) return;
         const body = { nodeName: this.form.nodeName };
+        if (this.kind === "equipment") body.equipmentCategory = this.form.equipmentCategory;
         this.editableFields.forEach(field => {
           const value = this.form[field.prop];
           body[field.prop] = value === "" || value === undefined || value === null ? null : field.integer ? Number(value) : value;
@@ -280,14 +362,16 @@ export default {
     },
     async confirmImport() {
       if (!this.importFile || this.importing) return;
-      const data = new FormData(); data.append("file", this.importFile); this.importing = true;
+      const data = new FormData(); data.append("file", this.importFile);
+      if (this.kind === "equipment") data.append("equipmentCategory", String(this.equipmentCategory));
+      this.importing = true;
       try {
         const result = this.result(await this.api.importExcel(data)) || {};
         const count = Number(typeof result === "number" ? result : result.importedCount) || 0;
         const unmatched = Array.isArray(result.unmatchedNodeNames) ? result.unmatchedNodeNames : [];
         this.$message.success("导入完成，成功更新" + count + "条" + this.library.label);
         if (unmatched.length) {
-          this.$alert("以下节点未匹配当前启用模型，未导入：" + unmatched.join("、"), "未匹配节点", {
+          this.$alert("以下编号未匹配有效记录，已跳过：" + unmatched.join("、"), "未匹配节点", {
             confirmButtonText: "知道了",
             customClass: "component-import-unmatched"
           });
@@ -296,23 +380,15 @@ export default {
       } catch (error) { this.$message.error(error.message || "导入失败"); }
       finally { this.importing = false; }
     },
-    async downloadBlob(response, name) {
-      const contentType = response.headers && response.headers["content-type"] || "";
-      if (contentType.indexOf("json") >= 0) {
-        const text = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsText(response.data); });
-        const error = JSON.parse(text); throw new Error(error.msg || error.message || "下载失败");
-      }
-      const href = URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement("a"); link.href = href; link.download = name;
-      document.body.appendChild(link); link.click(); document.body.removeChild(link); URL.revokeObjectURL(href);
-    },
     async downloadTemplate() {
-      try { await this.downloadBlob(await this.api.template(), this.library.title + "导入模板.xlsx"); }
+      const params = this.kind === "equipment" ? { equipmentCategory: this.equipmentCategory } : undefined;
+      const name = this.library.title + "导入模板.xlsx";
+      try { await downloadBlob(await this.api.template(params), name); }
       catch (error) { this.$message.error(error.message || "模板下载失败"); }
     },
     async exportExcel() {
       if (this.exporting) return; this.exporting = true;
-      try { await this.downloadBlob(await this.api.exportExcel(this.appliedQuery), this.library.title + ".xlsx"); }
+      try { await downloadBlob(await this.api.exportExcel(this.appliedQuery), this.library.title + ".xlsx"); }
       catch (error) { this.$message.error(error.message || "导出失败"); }
       finally { this.exporting = false; }
     }
@@ -330,6 +406,14 @@ export default {
 .table-button {
   text-align: right;
 }
+.equipment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-bottom: 10px;
+  row-gap: 8px;
+}
+.equipment-actions .el-radio-group { margin-right: auto; }
 .cud-commom-form-search.cud-query-form /deep/ .el-form-item {
   display: flex !important;
   align-items: center !important;

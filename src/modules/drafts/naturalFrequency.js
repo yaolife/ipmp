@@ -28,7 +28,7 @@ export function writeFrequencyParams(form) {
   if (frequency === "" || frequency == null) delete params.frequency;
   else {
     const number = Number(frequency);
-    if (!Number.isFinite(number) || number < 0) throw new Error("固有频率请输入大于或等于0的有效数值");
+    if (!Number.isFinite(number) || number < 0) throw new Error("典型固有频率请输入大于或等于0的有效数值");
     params.frequency = number;
   }
   if (form.frequencySupportType) params.supportType = form.frequencySupportType;

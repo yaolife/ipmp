@@ -348,9 +348,17 @@
         <el-tab-pane name="related">
           <span slot="label" class="tab-with-icon">
             <tab-svg name="link"></tab-svg>
-            {{ $t("lang.tab_related_segment") }}
+            {{ usesSpanMembership ? "所属跨距" : $t("lang.tab_related_segment") }}
           </span>
-          <div class="section-block">
+          <div v-if="usesSpanMembership" class="section-block">
+            <div class="section-title">所属跨距</div>
+            <el-table :data="spanMembershipRows" border size="small" empty-text="暂无已确认的跨距关联">
+              <el-table-column prop="segmentNo" label="跨距编号" min-width="140"></el-table-column>
+              <el-table-column prop="nodeName" label="元件名称" min-width="200"></el-table-column>
+            </el-table>
+            <div class="relate-hint">按三维台账的跨距元件关系显示，设备和小支管信息库共用此关联。</div>
+          </div>
+          <div v-else class="section-block">
             <div class="section-title">{{ $t("lang.related_segment_list") }}</div>
             <div class="toolbar-row">
               <el-input v-input-check="{ maxLength: 255 }"
@@ -874,7 +882,7 @@
         max-height="480"
         @row-click="applyMaterialMatch"
       >
-        <el-table-column prop="materialGrade" label="管材牌号" min-width="130" show-overflow-tooltip></el-table-column>
+        <el-table-column prop="materialGrade" label="材料牌号" min-width="130" show-overflow-tooltip></el-table-column>
         <el-table-column prop="subcategory" label="材料子类" min-width="130" show-overflow-tooltip></el-table-column>
         <el-table-column prop="category" label="材料大类" min-width="110" show-overflow-tooltip></el-table-column>
         <el-table-column prop="unsNo" label="UNS编号" min-width="110" show-overflow-tooltip></el-table-column>
@@ -944,7 +952,7 @@
 
 <script>
 import { componentLofSections, emptyLofDetailFields, lofDetailPayload } from "@/modules/drafts/components/lofDetailFields";
-import COMPONENT_LIBRARIES from "@/modules/dataLibrary/componentLibraryFields";
+import COMPONENT_LIBRARIES, { equipmentFields } from "@/modules/dataLibrary/componentLibraryFields";
 import createComponentInfoApi from "@/modules/dataLibrary/api/componentInfo";
 import weldInfoApi from "@/modules/dataLibrary/api/weld";
 import pipelineLibraryApi from "@/modules/lof/api/pipelineLibrary";
@@ -974,7 +982,7 @@ const COMPONENT_LIBRARY_TYPES = {
   weld: [4],
   valve: [5, 6, 7, 8, 9, 10, 24],
   orifice: [11],
-  equipment: [13, 26],
+  equipment: [13, 14, 18, 19, 25, 26],
   smallBranch: [22, 23]
 };
 const DIRECTORY_COMPONENT_LIBRARIES = Object.assign({}, COMPONENT_LIBRARIES, {
@@ -987,15 +995,15 @@ const DIRECTORY_COMPONENT_LIBRARIES = Object.assign({}, COMPONENT_LIBRARIES, {
     ],
     fields: [
       { prop: "outerDiameterMm", label: "外径Dext(mm)", numeric: true },
-      { prop: "wallThicknessMm", label: "实际壁厚T(mm)", numeric: true },
+      { prop: "wallThicknessMm", label: "壁厚T(mm)", numeric: true },
       { prop: "nominalWallThicknessMm", label: "公称壁厚(mm)", numeric: true },
       { prop: "wallScheduleCode", label: "壁厚等级Sch编码", options: [] },
       { prop: "materialGrade", label: "材料牌号", maxLength: 100 },
-      { prop: "isDuplexSteel", label: "是否双相钢", readonly: true, options: [
+      { prop: "isDuplexSteel", label: "管道材料是否为双相钢", readonly: true, options: [
         { value: 0, label: "否" }, { value: 1, label: "是" }
       ] },
       { prop: "materialCategory", label: "材料类型", readonly: true },
-      { prop: "fatigueLimitMpa", label: "常温疲劳极限(MPa)", readonly: true, numeric: true },
+      { prop: "fatigueLimitMpa", label: "材料常温疲劳极限(MPa)", readonly: true, numeric: true },
       { prop: "operatingTemperatureC", label: "运行温度TP(℃)", numeric: true },
       { prop: "operatingPressureMpa", label: "运行压力P(MPa)", numeric: true },
       { prop: "pressureBasisCode", label: "压力基准编码", options: [
@@ -1011,7 +1019,7 @@ const DIRECTORY_COMPONENT_LIBRARIES = Object.assign({}, COMPONENT_LIBRARIES, {
       { prop: "flowAreaMm2", label: "流通面积A(mm²)", readonly: true, numeric: true },
       { prop: "operatingVelocityMs", label: "运行流速(m/s)", readonly: true, numeric: true },
       { prop: "fluidKineticEnergy", label: "流体动能ρv²", readonly: true, numeric: true },
-      { prop: "dynamicViscosityPaS", label: "动力粘度(Pa·s)", numeric: true },
+      { prop: "dynamicViscosityPaS", label: "动力粘度系数(Pa·s)", numeric: true },
       { prop: "sourceRemark", label: "来源与待核说明", wide: true, maxLength: 2000 }
     ]
   },
@@ -1027,10 +1035,10 @@ const DIRECTORY_COMPONENT_LIBRARIES = Object.assign({}, COMPONENT_LIBRARIES, {
       { prop: "visualDefectStandard", label: "目视巡检缺陷参考标准", wide: true, maxLength: 500 },
       { prop: "branchOuterDiameter", label: "支管外径(mm)", numeric: true },
       { prop: "branchThickness", label: "支管壁厚(mm)", numeric: true },
-      { prop: "weldedBoss", label: "对焊管座", options: [
+      { prop: "weldedBoss", label: "连接是否为对焊管座", options: [
         { value: 0, label: "否" }, { value: 1, label: "是" }
       ] },
-      { prop: "duplexSteel", label: "双相钢材料", options: [
+      { prop: "duplexSteel", label: "管道材料是否为双相钢", options: [
         { value: 0, label: "否" }, { value: 1, label: "是" }
       ] },
       { prop: "sourceDistances", label: "声源至焊缝距离", wide: true, maxLength: 2000 }
@@ -1054,7 +1062,7 @@ const DIRECTORY_COMPONENT_LIBRARIES = Object.assign({}, COMPONENT_LIBRARIES, {
       { prop: "nuclearIslandConventionalIsland", label: "核岛/常规岛", readonly: true },
       { prop: "installationArea", label: "安装区域" },
       { prop: "roomNumber", label: "房间号" },
-      { prop: "supportHangerClassification", label: "支吊架分类", options: [
+      { prop: "supportHangerClassification", label: "支吊架类型（分类）", options: [
         { value: "支吊架", label: "支吊架" },
         { value: "弹簧支吊架", label: "弹簧支吊架" },
         { value: "阻尼器", label: "阻尼器" }
@@ -1076,10 +1084,10 @@ const DIRECTORY_COMPONENT_LIBRARIES = Object.assign({}, COMPONENT_LIBRARIES, {
       { prop: "pipelineCoordinatesFlowChart", label: "管线在流程图中的坐标" },
       { prop: "pipelineRccmGrade", label: "管线RCCM等级" },
       { prop: "pipelineNominalDiameter", label: "管线公称直径(英寸)" },
-      { prop: "pipeDiameter", label: "管道外径(mm)" },
+      { prop: "pipeDiameter", label: "外径(mm)" },
       { prop: "pipeCenterElevation", label: "管道中心标高" },
-      { prop: "workPressure", label: "工作压力(bar)" },
-      { prop: "operatingTemperature", label: "工作温度(℃)" },
+      { prop: "workPressure", label: "运行压力(bar)" },
+      { prop: "operatingTemperature", label: "运行温度(℃)" },
       { prop: "thermalDisplacement", label: "热位移(mm)" },
       { prop: "hotAndColdX", label: "X方向冷态/热态位移(mm)" },
       { prop: "hotAndColdY", label: "Y方向冷态/热态位移(mm)" },
@@ -1105,7 +1113,11 @@ const DIRECTORY_COMPONENT_LIBRARIES = Object.assign({}, COMPONENT_LIBRARIES, {
   }
 });
 
-function resolveComponentLibraryKey(componentType) {
+function resolveComponentLibraryKey(componentType, detail) {
+  // 部分 LT、LP 测点没有模型类型。空值不能转成数字 0 后当作管道，按已匹配的设备库识别。
+  if (componentType === "" || componentType == null) {
+    return detail && detail.componentFields && detail.componentFields.equipment ? "equipment" : "";
+  }
   const code = Number(componentType);
   const keys = Object.keys(COMPONENT_LIBRARY_TYPES);
   for (let i = 0; i < keys.length; i++) {
@@ -1156,7 +1168,7 @@ function getDefaultLofSections() {
           key: "naturalFrequency", maxLength: 255,
           label: "lang.natural_frequency_hz",
           type: "number",
-          placeholder: "请输入固有频率"
+          placeholder: "请输入典型固有频率"
         },
         { key: "frequencySupportType", maxLength: 255, label: "lang.frequency_support_type", type: "select", options: "frequencySupport" }
       ]
@@ -1578,10 +1590,24 @@ export default {
       return sections.concat(componentLofSections(this.form.componentType));
     },
     componentLibraryKey() {
-      return resolveComponentLibraryKey(this.form && this.form.componentType);
+      return resolveComponentLibraryKey(this.form && this.form.componentType, this.detail);
+    },
+    usesSpanMembership() {
+      return this.componentLibraryKey === "equipment" || this.componentLibraryKey === "smallBranch";
+    },
+    spanMembershipRows() {
+      // 与信息库共用接口回传的有效跨距，避免本地临时编辑的关联与数据库不一致。
+      const values = (this.detail.componentFields || {})[this.componentLibraryKey] || {};
+      const numbers = this.componentLibraryKey === "equipment" ? values.pipeSegmentNo : values.sbcParentSegment;
+      return (numbers || "").split(",").map(code => code.trim()).filter(Boolean)
+        .map(segmentNo => ({ segmentNo, nodeName: this.detail.nodeName }));
     },
     componentLibrary() {
-      return this.componentLibraryKey ? DIRECTORY_COMPONENT_LIBRARIES[this.componentLibraryKey] : null;
+      const base = DIRECTORY_COMPONENT_LIBRARIES[this.componentLibraryKey];
+      if (this.componentLibraryKey !== "equipment") return base || null;
+      const values = this.detail.componentFields && this.detail.componentFields.equipment;
+      const group = values && base.categories.find(item => item.code === values.equipmentCategory);
+      return Object.assign({}, base, { fields: equipmentFields(base, group) });
     },
     componentLibraryFields() {
       if (!this.componentLibrary) return [];
@@ -1848,6 +1874,10 @@ export default {
       if (this.componentLibraryKey === "support" || this.componentLibraryKey === "pipeline") {
         payload.id = this.componentEditForm.id;
       }
+      if (this.componentLibraryKey === "equipment") {
+        // 归类由设备库维护，保存时携带查询得到的分类以校验并发变更。
+        payload.equipmentCategory = this.detail.componentFields.equipment.equipmentCategory;
+      }
       this.componentLibraryEditableFields.forEach(field => {
         const value = this.componentEditForm[field.prop];
         const numericOption = Array.isArray(field.options) && field.options.some(option => typeof option.value === "number");
@@ -1914,7 +1944,7 @@ export default {
       }
       const typeItem = getComponentTypeItem(detail.componentType);
       form.componentType = typeItem ? typeItem.code : "";
-      const libraryKey = resolveComponentLibraryKey(form.componentType);
+      const libraryKey = resolveComponentLibraryKey(form.componentType, detail);
       const libraryValues = detail.componentFields && detail.componentFields[libraryKey];
       if (libraryValues && typeof libraryValues === "object") {
         Object.keys(libraryValues).forEach(key => {
@@ -2074,7 +2104,7 @@ export default {
           if (this.isSuccessCode(res && res.code)) {
             this.detail = res.data || {};
             this.fillForm(this.detail);
-            if (resolveComponentLibraryKey(this.form.componentType) === "pipeline") {
+            if (this.componentLibraryKey === "pipeline") {
               this.loadComponentDictionaries();
             }
             this.privateAttrs = this.normalizeAttrs(

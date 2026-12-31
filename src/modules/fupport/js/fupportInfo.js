@@ -103,9 +103,9 @@ export default {
         {
           name: "supportHangerClassification",
 
-          label: "支吊架分类",
+          label: "支吊架类型（分类）",
 
-          labelKey: "支吊架分类",
+          labelKey: "支吊架类型（分类）",
 
           value: "",
 
@@ -129,9 +129,9 @@ export default {
         {
           name: "hangerType",
 
-          label: "支吊架类型",
+          label: "支吊架类型代码",
 
-          labelKey: "支吊架类型",
+          labelKey: "支吊架类型代码",
 
           value: "",
 
@@ -141,7 +141,7 @@ export default {
 
           order: 6,
 
-          placeholder: "多个支吊架类型之间用逗号分隔"
+          placeholder: "多个支吊架类型代码之间用逗号分隔"
         },
 
         {

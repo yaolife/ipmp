@@ -1,20 +1,20 @@
 export const INCENTIVES = [
-  { id: 's1', name: '流动湍流' },
-  { id: 's2', name: '机械激励' },
-  { id: 's3', name: '往复式/正排量泵或压缩机脉动' },
-  { id: 's4', name: '离心压缩机旋转失速' },
-  { id: 's5', name: '高频声激励' },
-  { id: 's6', name: '浪涌/动量变化（水锤）' },
-  { id: 's7', name: '空化和闪蒸' },
-  { id: 's8', name: '段塞流' },
-  { id: 's9', name: '侵入性元件涡激' },
-  { id: 's10', name: '历史振动失效' }
+  { id: 's1', name: 'P1 工艺流体最大动能' },
+  { id: 's2', name: 'P2 有旋转或往复设备？' },
+  { id: 's3', name: 'P3 有容积式泵或压缩机？' },
+  { id: 's4', name: 'P4 离心压缩机可能旋转失速？' },
+  { id: 's5', name: 'P5 可能阻塞流/音速流？' },
+  { id: 's6', name: 'P6 有快速启闭阀？' },
+  { id: 's7', name: 'P7 可能闪蒸/汽蚀？' },
+  { id: 's8', name: 'P8 相态突变冲击可能（段塞流）？' },
+  { id: 's9', name: 'P9 存在侵入式热套管？' },
+  { id: 's10', name: 'P10 类似管道振动经验反馈' }
 ];
 export const CONDITIONS = [
-  { id: 'c1', name: '施工制造标准等级', source: '管道台账' },
-  { id: 'c2', name: '腐蚀/介质侵蚀管控', source: '腐蚀管理台账' },
-  { id: 'c3', name: '周期性间歇负荷波动', source: '运行工况库' },
-  { id: 'c4', name: '年度启停/工况切换频次', source: '年度运行记录' }
+  { id: 'c1', name: '施工质量', source: '管道台账' },
+  { id: 'c2', name: '电厂维护计划（含腐蚀管理）有效性', source: '腐蚀管理台账' },
+  { id: 'c3', name: '是否有周期性操作', source: '运行工况库' },
+  { id: 'c4', name: '年均非计划停运次数', source: '年度运行记录' }
 ];
 
 export const SCORE_OPTIONS = [

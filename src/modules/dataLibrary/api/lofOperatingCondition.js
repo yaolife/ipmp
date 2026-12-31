@@ -11,5 +11,5 @@ export default {
   remove(data) { return axios.post(base + "/delete", data, { apiTitle: "删除LOF工况" }); },
   importExcel(data) { return axios.post(base + "/import", data, { headers: { "Content-Type": "multipart/form-data" }, timeout: 30 * 60 * 1000, apiTitle: "导入LOF工况" }); },
   exportExcel(data) { return axios.post(base + "/export", data, { responseType: "blob", apiTitle: "导出LOF工况" }); },
-  template() { return axios.get(base + "/export-template", { responseType: "blob", apiTitle: "下载LOF工况模板" }); }
+  template() { return axios.get(base + "/export-template", { params: { layout: "multi-span" }, responseType: "blob", apiTitle: "下载LOF工况模板" }); }
 };

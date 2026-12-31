@@ -167,14 +167,14 @@
             <el-table-column
               align="center"
               prop="supportHangerClassification"
-              label="支吊架分类"
+              label="支吊架类型（分类）"
               min-width="120"
               show-overflow-tooltip
             ></el-table-column>
             <el-table-column
               align="center"
               prop="hangerType"
-              label="支吊架类型"
+              label="支吊架类型代码"
               min-width="120"
               show-overflow-tooltip
             ></el-table-column>

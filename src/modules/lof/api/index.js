@@ -61,14 +61,9 @@ export default {
             apiTitle: '导入跨距LOF工况'
         }).then(unwrap);
     },
-    exportLofOperatingConditions: function(params) {
-        return axios.post(lofOperatingConditionBaseUrl + '/export', params, {
-            responseType: 'blob',
-            apiTitle: '导出跨距LOF工况'
-        });
-    },
     downloadLofOperatingConditionTemplate: function() {
         return axios.get(lofOperatingConditionBaseUrl + '/export-template', {
+            params: { layout: 'multi-span' },
             responseType: 'blob',
             apiTitle: '下载LOF工况模板'
         });
@@ -108,6 +103,11 @@ export default {
         return axios.get('/data-material-libraries/' + encodeURIComponent(id) + '/elastic-modulus', {
             params: { temperature: temperature },
             apiTitle: '按运行温度查询已选材料弹性模量(Pa)'
+        }).then(unwrap);
+    },
+    checkTm01Inputs: function(params) {
+        return axios.post(tm01BaseUrl + '/check-inputs', params, {
+            apiTitle: '检查定性评估全部工况的输入'
         }).then(unwrap);
     },
     evaluate: function(params) {

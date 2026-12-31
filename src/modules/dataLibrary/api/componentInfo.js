@@ -12,6 +12,6 @@ export default function createApi(base, label) {
       });
     },
     exportExcel(data) { return axios.post(base + "/export", data, { responseType: "blob", apiTitle: "导出" + label + "信息" }); },
-    template() { return axios.get(base + "/export-template", { responseType: "blob", apiTitle: "下载" + label + "模板" }); }
+    template(params) { return axios.get(base + "/export-template", { params, responseType: "blob", apiTitle: "下载" + label + "模板" }); }
   };
 }

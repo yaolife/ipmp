@@ -1,10 +1,16 @@
 // 信息库显式字段定义；类型来自模型，归属不可编辑，枚举统一用整数编码。
+// 设备信息库与模型目录共用分类字段。未匹配专属记录时仅展示只读信息。
+export function equipmentFields(base, group) {
+  return base.fields.filter(field => ["deviceType", "pipeSegmentNo"].includes(field.prop) ||
+    (group && group.props.includes(field.prop)));
+}
+
 export default {
   "valve": {
     "title": "阀门信息库",
     "label": "阀门",
     "base": "/data-valve-infos",
-    "searchPlaceholder": "阀门模型编号 / 阀门编码 / 类型 / 声源名称",
+    "searchPlaceholder": "阀门模型编号 / 阀门编号 / 阀门类型 / 声源名称",
     "importKeyLabel": "阀门编号",
     "editableProps": [
       "valveType",
@@ -20,8 +26,8 @@ export default {
     "fields": [
       {
         "prop": "valveCode",
-        "label": "编码",
-        "rule": "模型节点编号从资源目录取得；阀门编码按阀门资料维护。",
+        "label": "阀门编号",
+        "rule": "模型节点编号从资源目录取得；阀门编号按阀门资料维护。",
         "maxLength": 128,
         "maxBytes": 128
       },
@@ -70,7 +76,11 @@ export default {
           { "value": 2, "label": "缩径钢球阀" },
           { "value": 3, "label": "截止阀" },
           { "value": 4, "label": "蝶阀" },
-          { "value": 5, "label": "闸阀" }
+          { "value": 5, "label": "闸阀" },
+          { "value": 6, "label": "调节阀" },
+          { "value": 7, "label": "孔板" },
+          { "value": 8, "label": "泄压阀" },
+          { "value": 9, "label": "安全阀" }
         ]
       },
       {
@@ -178,6 +188,7 @@ export default {
       {
         "prop": "noiseReductionValve",
         "label": "是否为安装降噪构件的阀门",
+        "rule": "仅阀门类型或阀门类型原文包含调节阀、孔板、泄压阀、安全阀时适用。其他类型导入时请留空。",
         "options": [ { "value": 0, "label": "否" }, { "value": 1, "label": "是" } ]
       },
       {
@@ -188,7 +199,7 @@ export default {
       },
       {
         "prop": "downstreamPressurePa",
-        "label": "下游压力(Pa.a)",
+        "label": "声源下游压力(Pa.a)",
         "numeric": true,
         "integerDigits": 16,
         "fractionDigits": 8
@@ -330,7 +341,7 @@ export default {
       },
       {
         "prop": "soundP1",
-        "label": "上游压力P1(Pa)",
+        "label": "声源上游压力P1(Pa)",
         "numeric": true,
         "integerDigits": 16,
         "fractionDigits": 8,
@@ -338,7 +349,7 @@ export default {
       },
       {
         "prop": "soundP2",
-        "label": "下游压力P2(Pa)",
+        "label": "声源下游压力P2(Pa)",
         "numeric": true,
         "integerDigits": 16,
         "fractionDigits": 8,
@@ -400,26 +411,38 @@ export default {
     "title": "设备信息库",
     "label": "设备",
     "base": "/data-equipment-infos",
-    "searchPlaceholder": "设备编号 / 设备类型 / 报告编号",
     "importKeyLabel": "设备编号",
-    "editableProps": [
-      "deviceType",
-      "compressorSurgeLevel",
-      "surgeStallInfo",
-      "lowFlowOperation",
-      "positiveDisplacementPowerKw",
-      "positiveDisplacementDischargePressureBar",
-      "hasPulsationAnalysisReport",
-      "thermowellMaterialType",
-      "thermowellStepLargeSectionLength",
-      "thermowellStepSmallSectionLength",
-      "zeroFlowPumpHeadPa"
+    "categories": [
+      {
+        "code": 0, "title": "压缩机",
+        "props": ["compressorSurgeLevel", "surgeStallInfo", "lowFlowOperation"],
+        "search": "设备编号 / 所属跨距 / 连接设备类型 / 喘振失速信息"
+      },
+      {
+        "code": 1, "title": "容积式设备",
+        "props": ["positiveDisplacementPowerKw", "positiveDisplacementDischargePressureBar", "hasPulsationAnalysisReport",
+          "pulsationReportNo", "api618674Compliant", "zeroFlowPumpHeadPa"],
+        "search": "设备编号 / 所属跨距 / 连接设备类型 / 脉动分析报告编号"
+      },
+      {
+        "code": 2, "title": "热电偶",
+        "props": ["dynamicViscosity", "thermowellType", "thermowellSchedule", "thermowellFluidViscosity",
+          "thermowellReinforcement", "thermowellWallFactorFm", "thermowellMaterialType", "thermowellElasticModulusEtw",
+          "thermowellDensityRhoTw", "thermowellSupportToTipLength", "thermowellStraightOuterDiameter", "thermowellInnerDiameter",
+          "thermowellConeBaseDiameter", "thermowellConeTipDiameter", "thermowellStepLargeSectionLength", "thermowellStepSmallSectionLength"],
+        "search": "设备编号 / 所属跨距 / 连接设备类型"
+      },
+      {
+        "code": 3, "title": "其他设备",
+        "props": ["zeroFlowPumpHeadPa"],
+        "search": "设备编号 / 所属跨距 / 连接设备类型"
+      }
     ],
-    "importHelp": "模板按通用设备、离心压缩机、容积式设备和热电偶套管分为4个Sheet。通用设备Sheet可维护泵的零流量压头，热电偶套管Sheet可维护台阶型L1和L2。设备编号用于匹配当前启用模型；未列在某个Sheet的字段保持原值，该Sheet内留空的维护字段会清空对应值。",
     "fields": [
-      { "prop": "deviceType", "label": "设备类型", "rule": "设备编号末尾两位代码：PO识别为泵，ZV识别为风机；MT和YT识别为热电偶套管。其他代码保留人工维护值。", "maxLength": 128, "maxBytes": 128 },
+      { "prop": "pipeSegmentNo", "label": "所属跨距", "readonly": true, "rule": "从跨距元件关系读取，多个跨距以英文逗号分隔。" },
+      { "prop": "deviceType", "label": "连接设备类型", "readonly": true, "rule": "显示设备原始类型。使用归类操作调整所属维护页面，保留原始类型。", "maxLength": 128, "maxBytes": 128 },
       { "prop": "zeroFlowPumpHeadPa", "label": "零流量泵压头(Pa)", "rule": "泵的固有属性，在设备信息库的泵设备记录中维护。", "numeric": true, "integerDigits": 24, "fractionDigits": 8 },
-      { "prop": "compressorSurgeLevel", "label": "离心压缩机旋转失速风险", "options": [
+      { "prop": "compressorSurgeLevel", "label": "离心压缩机可能旋转失速", "options": [
         { "value": 0, "label": "低：无失速特性" },
         { "value": 1, "label": "中：有失速特性，运行限制到位" },
         { "value": 2, "label": "高：失速条件未知" }
@@ -434,15 +457,15 @@ export default {
         { "value": 0, "label": "否" }, { "value": 1, "label": "是" }
       ] },
       { "prop": "pulsationReportNo", "label": "脉动分析报告编号", "maxLength": 255, "maxBytes": 255 },
-      { "prop": "api618674Compliant", "label": "是否满足API 618/674要求", "options": [
+      { "prop": "api618674Compliant", "label": "脉动报告是否满足API618/674要求", "options": [
         { "value": 0, "label": "否" }, { "value": 1, "label": "是" }
       ] },
       { "prop": "dynamicViscosity", "label": "动力粘度系数(Pa·s)", "readonly": true, "numeric": true, "integerDigits": 16, "fractionDigits": 8 },
-      { "prop": "thermowellType", "label": "热套管类型", "readonly": true, "rule": "设备编号末尾为MT或YT时识别为温度测量类热电偶套管。", "options": [
+      { "prop": "thermowellType", "label": "热套管类型", "readonly": true, "rule": "MT、YT 表示温度测点，仅凭编号无法确定是否安装热电偶套管。", "options": [
         { "value": 0, "label": "直型" }, { "value": 1, "label": "锥型" }, { "value": 2, "label": "台阶型" }
       ] },
-      { "prop": "thermowellSchedule", "label": "热套管母管Sch", "readonly": true, "numeric": true, "integerDigits": 16, "fractionDigits": 8 },
-      { "prop": "thermowellFluidViscosity", "label": "热套管流体粘度(cP)", "readonly": true, "numeric": true, "integerDigits": 16, "fractionDigits": 9 },
+      { "prop": "thermowellSchedule", "label": "壁厚等级Sch", "readonly": true, "numeric": true, "integerDigits": 16, "fractionDigits": 8 },
+      { "prop": "thermowellFluidViscosity", "label": "动力粘度系数(cP)", "readonly": true, "numeric": true, "integerDigits": 16, "fractionDigits": 9 },
       { "prop": "thermowellReinforcement", "label": "开孔补强情况", "readonly": true, "options": [
         { "value": 0, "label": "否" }, { "value": 1, "label": "是" }
       ] },
@@ -455,20 +478,20 @@ export default {
       { "prop": "thermowellInnerDiameter", "label": "内孔直径(mm)", "readonly": true, "numeric": true, "integerDigits": 16, "fractionDigits": 8 },
       { "prop": "thermowellConeBaseDiameter", "label": "锥形底座外径(mm)", "readonly": true, "numeric": true, "integerDigits": 16, "fractionDigits": 8 },
       { "prop": "thermowellConeTipDiameter", "label": "锥形尖端外径(mm)", "readonly": true, "numeric": true, "integerDigits": 16, "fractionDigits": 8 },
-      { "prop": "thermowellStepLargeSectionLength", "label": "台阶型最大直径段长L1(m)", "rule": "用户录入台阶型热电偶套管的大直径段长度L1，供TM04台阶型几何计算使用。", "numeric": true, "integerDigits": 16, "fractionDigits": 8 },
-      { "prop": "thermowellStepSmallSectionLength", "label": "台阶型较小直径段长L2(m)", "rule": "用户录入台阶型热电偶套管的小直径段长度L2，供TM04台阶型几何计算使用。", "numeric": true, "integerDigits": 16, "fractionDigits": 8 }
+      { "prop": "thermowellStepLargeSectionLength", "label": "台阶型最大直径段长度L1(m)", "rule": "用户录入台阶型热电偶套管的大直径段长度L1，供TM04台阶型几何计算使用。", "numeric": true, "integerDigits": 16, "fractionDigits": 8 },
+      { "prop": "thermowellStepSmallSectionLength", "label": "台阶型较小直径段长度L2(m)", "rule": "用户录入台阶型热电偶套管的小直径段长度L2，供TM04台阶型几何计算使用。", "numeric": true, "integerDigits": 16, "fractionDigits": 8 }
     ]
   },
   "smallBranch": {
     "title": "小支管信息库",
     "label": "小支管",
     "base": "/data-small-branch-infos",
-    "searchPlaceholder": "主管段 / 小支管名称 / 支管编号 / 所属管段",
+    "searchPlaceholder": "主管段 / 小支管名称 / 支管编号 / 所属跨距",
     "editableProps": ["operatingPressure", "sbcWallThickness", "sbcOuterDiameter", "operatingTemperature", "sbcMassFlow", "fluidDensity", "sbcClosed"],
     "importHelp": "请使用本页模板。维护字段留空会清空该项；支管内径和接头连接类型由支管参数自动计算，导入时不覆盖这些派生值。管道材料及双相钢标记在管道数据中维护。关联主管段仅用于核对。",
     "fields": [
       { "prop": "sbcCode", "label": "支管编号", "maxLength": 255, "maxBytes": 255 },
-      { "prop": "sbcParentSegment", "label": "所属管段", "maxLength": 255, "maxBytes": 255 },
+      { "prop": "sbcParentSegment", "label": "所属跨距", "readonly": true, "rule": "按三维台账的跨距元件关系显示，未确认关联时留空。" },
       { "prop": "operatingPressure", "label": "运行压力P(MPa.g)", "numeric": true, "integerDigits": 24, "fractionDigits": 8 },
       { "prop": "sbcWallThickness", "label": "支管壁厚TP(mm)", "numeric": true, "integerDigits": 24, "fractionDigits": 8 },
       { "prop": "sbcOuterDiameter", "label": "支管外径Dext(mm)", "numeric": true, "integerDigits": 24, "fractionDigits": 8 },
