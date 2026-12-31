@@ -106,19 +106,6 @@
             </div>
           </div>
         </div>
-
-        <div class="scene-floor-list">
-          <button
-            v-for="floor in floorOptions"
-            :key="floor"
-            type="button"
-            class="scene-floor-item"
-            :class="{ active: currentFloor === floor }"
-            @click="onSelectFloor(floor)"
-          >
-            {{ floor }}
-          </button>
-        </div>
       </div>
 
       <div class="scene-tool-bar">
@@ -149,6 +136,22 @@
         </button>
       </div>
     </div>
+
+    <div class="scene-floor-list">
+      <div class="scene-floor-mark" v-if="isGlobalView">
+        <img :src="floorAllIcon" alt="" />
+      </div>
+      <button
+        v-for="floor in floorOptions"
+        :key="floor"
+        type="button"
+        class="scene-floor-item"
+        :class="{ active: currentFloor === floor }"
+        @click="onSelectFloor(floor)"
+      >
+        {{ floor }}
+      </button>
+    </div>
   </div>
 </template>
 
@@ -158,6 +161,7 @@ import cameraIcon from "@/assets/img/screen/camera.png";
 import viewModeIcon from "@/assets/img/screen/view-mode.png";
 import backFactoryIcon from "@/assets/img/screen/back-factory.png";
 import adminIcon from "@/assets/img/screen/admin.png";
+import floorAllIcon from "@/assets/img/screen/floor-all.png";
 
 const GLOBAL_FLOORS = ["全部", "28.2m", "20.2m", "16.2m", "11.2m", "6.2m", "0.2m"];
 const ROAM_FLOORS = ["28.2m", "20.2m", "16.2m", "11.2m", "6.2m", "0.2m"];
@@ -244,6 +248,7 @@ export default {
       viewModeIcon: viewModeIcon,
       backFactoryIcon: backFactoryIcon,
       adminIcon: adminIcon,
+      floorAllIcon: floorAllIcon,
       isGlobalView: true,
       globalLevel: DEFAULT_GLOBAL_FLOOR,
       roamLevel: DEFAULT_ROAM_FLOOR,
@@ -717,30 +722,60 @@ export default {
   white-space: nowrap;
 }
 .scene-floor-list {
+  position: fixed;
+  top: 50%;
+  right: 12px;
+  z-index: 4500;
   box-sizing: border-box;
-  width: 72px;
-  align-self: flex-end;
-  padding: 6px 0;
-  background: rgba(8, 20, 34, 0.88);
-  border: 1px solid rgba(73, 234, 252, 0.35);
+  width: 57px;
+  padding: 6px 4px 8px;
+  transform: translateY(-50%);
+  background: rgba(22, 48, 72, 0.9);
+  border-radius: 8px;
+  pointer-events: auto;
+}
+.scene-floor-mark {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  margin: 0 auto 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(86, 148, 184, 0.38);
+  border-radius: 2px;
+}
+.scene-floor-mark img {
+  display: block;
+  width: 20px;
+  height: 14px;
 }
 .scene-floor-item {
+  box-sizing: border-box;
   display: block;
-  width: 100%;
-  height: 28px;
+  width: 49px;
+  height: 24px;
+  margin: 0 auto;
+  padding: 0;
   border: 0;
   background: transparent;
-  color: rgba(255, 255, 255, 0.86);
-  font-size: 13px;
+  color: #a6bdce;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 24px;
   cursor: pointer;
   outline: none;
 }
 .scene-floor-item.active {
-  color: #f5c542;
-  font-weight: 700;
+  color: #ffc251;
+  -webkit-text-stroke-width: 0.75px;
+  -webkit-text-stroke-color: #000;
+  font-size: 14px;
+  font-weight: 500;
 }
 .scene-floor-item:hover {
-  background: rgba(73, 234, 252, 0.16);
+  background: rgba(73, 234, 252, 0.12);
 }
 .scene-tool-bar {
   box-sizing: border-box;
