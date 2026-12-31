@@ -9,25 +9,12 @@
     <div class="screen-scene">
       <div class="videoWrapper" ref="videoWrapper"></div>
     </div>
-    <div class="screen-online-count" v-show="onlineCountVisible">
-      <i class="screen-online-dot"></i>
-      <span>当前在线：{{ onlineUser }}人</span>
-    </div>
-    <button
-      v-if="loaded && treeVisible"
-      type="button"
-      class="admin-entry"
-      @click="goAdminBackend"
-    >
-      <i
-        class="admin-entry-icon"
-        :style="{
-          WebkitMaskImage: 'url(' + adminEntryIcon + ')',
-          maskImage: 'url(' + adminEntryIcon + ')'
-        }"
-      ></i>
-      <span>{{ $t("lang.screen_admin_entry") }}</span>
-    </button>
+    <scene-control-panel
+      :visible="sceneControlVisible"
+      :online-user="onlineUser"
+      :engine-state="engineSceneState"
+      @admin="goAdminBackend"
+    ></scene-control-panel>
     <div
       class="screen-right"
       :class="{ 'is-monitor': detailTab === 'monitor' }"
@@ -54,7 +41,7 @@
 import AssetDetailPanel from "./components/AssetDetailPanel.vue";
 import PixelStreamLoading from "./components/Loading.vue";
 import VideoMonitorDialog from "./components/VideoMonitorDialog.vue";
-import adminEntryIcon from "@/assets/img/admin-entry.png";
+import SceneControlPanel from "./components/SceneControlPanel.vue";
 import { syncOnlineCount } from "@/utils/onlineCount";
 import { isAccessAllowed3D } from "@/api/api.js";
 
@@ -63,7 +50,8 @@ export default {
   components: {
     AssetDetailPanel,
     PixelStreamLoading,
-    VideoMonitorDialog
+    VideoMonitorDialog,
+    SceneControlPanel
   },
   data() {
     return {
@@ -84,7 +72,6 @@ export default {
       dcHandled: false,
       dcPollTimer: null,
       loadingHint: "",
-      adminEntryIcon: adminEntryIcon,
       videoMonitorVisible: false,
       videoMonitorUrl: "",
       pipelineShowCaseSent: false,
@@ -93,7 +80,8 @@ export default {
       onlineUser: 1,
       onlineTimer: null,
       onlineCountVisible: false,
-      accessAllowed3D: false
+      accessAllowed3D: false,
+      engineSceneState: {}
     };
   },
   computed: {
@@ -112,6 +100,9 @@ export default {
     routePipelineId() {
       const query = (this.$route && this.$route.query) || {};
       return String(query.PipelineId || query.pipelineId || "").trim();
+    },
+    sceneControlVisible() {
+      return this.loaded && (this.treeVisible || this.onlineCountVisible);
     }
   },
   watch: {
@@ -190,6 +181,11 @@ export default {
         self.startDcWatch();
         if (self.$pixelStream.lastMenu) {
           self.onSetMenu(self.$pixelStream.lastMenu);
+        }
+        if (self.$pixelStream.lastCurrentStatePayload) {
+          self.onReturnCurrentState(self.$pixelStream.lastCurrentStatePayload);
+        } else if (self.$pixelStream.lastCurrentState) {
+          self.onReturnCurrentState(self.$pixelStream.lastCurrentState);
         }
         if (self.$pixelStream.ready) {
           self.$pixelStream.sendGetCurrentState();
@@ -534,10 +530,13 @@ export default {
     onReturnCurrentState(data) {
       // 引擎能返回当前状态，说明业务已就绪（刷新重连时可能收不到 loaded）
       this.markPixelStreamLoaded();
-      const state = this.$pixelStream.normalizeCurrentState(data);
+      const payload = this.$pixelStream.normalizeCurrentStatePayload(data);
+      this.engineSceneState = payload;
+      const state = payload.CurrentState || this.$pixelStream.normalizeCurrentState(data);
       const states = this.$pixelStream.STATES;
       if (state === states.NONE) {
         this.treeVisible = false;
+        this.onlineCountVisible = false;
         this.detailVisible = false;
         this.showcaseIconVisible = false;
         this.$refs.treePanel && this.$refs.treePanel.clearCurrent();
@@ -545,12 +544,15 @@ export default {
       }
       if (state === states.PIPELINE_NETWORK) {
         this.treeVisible = true;
+        this.onlineCountVisible = true;
         this.showcaseIconVisible = true;
         this.detailVisible = false;
+        this.refreshOnlineCount();
         return;
       }
       if (state === states.SHOW_CASE) {
         this.treeVisible = false;
+        this.onlineCountVisible = false;
         this.detailVisible = false;
         this.showcaseIconVisible = false;
         this.$refs.treePanel && this.$refs.treePanel.clearCurrent();
@@ -757,78 +759,8 @@ export default {
   width: auto;
   right: 0.4%;
 }
-.screen-online-count {
-  position: fixed;
-  top: 6.5%;
-  right: 10.5%;
-  z-index: 4500;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 9.3%;
-  height: 5.6%;
-  color: #ffffff;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  line-height: 1;
-  white-space: nowrap;
-  pointer-events: none;
-  font-family: Microsoft YaHei, "PingFang SC", sans-serif;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-}
-.screen-online-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #3dff9a;
-  box-shadow: 0 0 0 3px rgba(61, 255, 154, 0.35);
-  flex-shrink: 0;
-}
 </style>
 <style lang="less">
-.screen-page .admin-entry {
-  position: fixed !important;
-  top: 13% !important;
-  right: 0.89% !important;
-  z-index: 4000 !important;
-  box-sizing: border-box;
-  width: 110px;
-  height: 36px;
-  padding: 0 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9px;
-  border: 0.5px solid #d0d0d0;
-  background: rgba(13, 36, 53, 0.6);
-  color: #ffffff;
-  font-size: 14px;
-  line-height: 1;
-  letter-spacing: 0;
-  white-space: nowrap;
-  cursor: pointer;
-  outline: none;
-  -webkit-appearance: none;
-  appearance: none;
-  font-family: Microsoft YaHei, "PingFang SC", sans-serif;
-  pointer-events: auto;
-}
-.screen-page .admin-entry-icon {
-  display: inline-block;
-  width: 18px;
-  height: 18px;
-  margin-right: 6px;
-  flex-shrink: 0;
-  background-color: #84deff;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  mask-position: center;
-  -webkit-mask-size: contain;
-  mask-size: contain;
-}
 /* 动态插入的 video 没有 scoped data-v 属性，必须用非 scoped 才能铺满 */
 .screen-page .videoWrapper {
   position: relative;

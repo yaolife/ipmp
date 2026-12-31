@@ -24,6 +24,11 @@ export const PIXEL_STREAM_EVENT = {
   OPEN_VIDEO_MONITOR: "openVideoMonitor",
   GET_CURRENT_STATE: "GetCurrentState",
   RETURN_CURRENT_STATE: "ReturnCurrentState",
+  SET_GLOBAL_VIEW: "SetGlobalView",
+  SET_GLOBAL_LEVEL: "SetGlobalLevel",
+  SET_ROAM_LEVEL: "SetRoamLevel",
+  SET_STRESS_MODE: "SetStressMode",
+  SET_STRESS_WORKING_CONDITION: "SetStressworkingCondition",
   /** 三维页结束入口 loading 后派发，供全局浮层门控显示。 */
   SCENE_LOADED: "sceneLoaded"
 };
@@ -110,6 +115,107 @@ function canonicalizeCurrentState(value) {
   return text;
 }
 
+function parseMaybeJson(value) {
+  if (typeof value !== "string") return value;
+  const text = unwrapQuoted(value);
+  if (!text) return "";
+  if (text.charAt(0) === "{" || text.charAt(0) === "[") {
+    try {
+      return JSON.parse(text);
+    } catch (e) {
+      return text;
+    }
+  }
+  return text;
+}
+
+function readField(source, keys) {
+  if (!source || typeof source !== "object") return undefined;
+  for (let i = 0; i < keys.length; i++) {
+    if (source[keys[i]] != null) return source[keys[i]];
+  }
+  return undefined;
+}
+
+function toBooleanFlag(value) {
+  if (value === true || value === 1) return true;
+  if (value === false || value === 0) return false;
+  const text = unwrapQuoted(value).toLowerCase();
+  if (text === "true" || text === "1") return true;
+  if (text === "false" || text === "0") return false;
+  return null;
+}
+
+function normalizeThresholdList(value) {
+  const parsed = parseMaybeJson(value);
+  if (!Array.isArray(parsed)) return [];
+  return parsed.map(function(item) {
+    if (item == null) return "";
+    if (typeof item === "object") {
+      return unwrapQuoted(
+        item.value != null
+          ? item.value
+          : item.threshold != null
+            ? item.threshold
+            : item.label != null
+              ? item.label
+              : item.name != null
+                ? item.name
+                : item.text != null
+                  ? item.text
+                  : ""
+      );
+    }
+    return unwrapQuoted(item);
+  });
+}
+
+/** 保留 ReturnCurrentState 的完整 data，兼容旧引擎只回状态字符串。 */
+function normalizeCurrentStatePayload(data) {
+  const parsed = parseMaybeJson(data);
+  if (parsed == null || parsed === "") {
+    return { CurrentState: "" };
+  }
+  if (typeof parsed !== "object" || Array.isArray(parsed)) {
+    return { CurrentState: canonicalizeCurrentState(parsed) };
+  }
+  const nested = readField(parsed, ["data"]);
+  const source =
+    nested &&
+    typeof nested === "object" &&
+    !Array.isArray(nested) &&
+    readField(parsed, ["CurrentState", "currentState", "state"]) == null
+      ? nested
+      : parsed;
+  const payload = {};
+  Object.keys(source).forEach(function(key) {
+    payload[key] = source[key];
+  });
+  payload.CurrentState = normalizeCurrentState(source);
+  const globalView = toBooleanFlag(
+    readField(source, ["isGlobalView", "IsGlobalView", "globalView"])
+  );
+  if (globalView != null) payload.isGlobalView = globalView;
+  const globalLevel = readField(source, ["GlobalLevel", "globalLevel"]);
+  if (globalLevel != null) payload.GlobalLevel = unwrapQuoted(globalLevel);
+  const roamLevel = readField(source, ["RoamLevel", "roamLevel"]);
+  if (roamLevel != null) payload.RoamLevel = unwrapQuoted(roamLevel);
+  const stressMode = readField(source, ["StressMode", "stressMode"]);
+  if (stressMode != null) payload.StressMode = unwrapQuoted(stressMode);
+  const workingCondition = readField(source, [
+    "StressworkingCondition",
+    "StressWorkingCondition",
+    "stressworkingCondition",
+    "stressWorkingCondition"
+  ]);
+  if (workingCondition != null) {
+    payload.StressworkingCondition = unwrapQuoted(workingCondition);
+  }
+  const threshold = readField(source, ["StressThreshold", "stressThreshold"]);
+  if (threshold != null) payload.StressThreshold = normalizeThresholdList(threshold);
+  return payload;
+}
+
 function normalizeMeshId(data) {
   if (data == null || data === "") return "";
   if (typeof data === "object") {
@@ -180,6 +286,7 @@ class PixelStreamClient {
     this.pendingDetail = null;
     this.lastMenu = "";
     this.lastCurrentState = "";
+    this.lastCurrentStatePayload = null;
     this.EVENTS = PIXEL_STREAM_EVENT;
     this.MENUS = PIXEL_STREAM_MENU;
     this.STATES = PIXEL_STREAM_STATE;
@@ -204,6 +311,10 @@ class PixelStreamClient {
 
   normalizeCurrentState(data) {
     return normalizeCurrentState(data);
+  }
+
+  normalizeCurrentStatePayload(data) {
+    return normalizeCurrentStatePayload(data);
   }
 
   getNodeMeshId(node) {
@@ -245,8 +356,11 @@ class PixelStreamClient {
         }
       }, 0);
     }
-    if (event === PIXEL_STREAM_EVENT.RETURN_CURRENT_STATE && this.lastCurrentState) {
-      const state = this.lastCurrentState;
+    if (
+      event === PIXEL_STREAM_EVENT.RETURN_CURRENT_STATE &&
+      (this.lastCurrentStatePayload || this.lastCurrentState)
+    ) {
+      const state = this.lastCurrentStatePayload || this.lastCurrentState;
       setTimeout(function() {
         try {
           handler(state);
@@ -345,8 +459,10 @@ class PixelStreamClient {
       msg.data = normalizeMenuKey(msg.data);
       this.lastMenu = msg.data;
     } else if (msg.event === PIXEL_STREAM_EVENT.RETURN_CURRENT_STATE) {
-      msg.data = normalizeCurrentState(msg.data);
-      this.lastCurrentState = msg.data;
+      const payload = normalizeCurrentStatePayload(msg.data);
+      this.lastCurrentStatePayload = payload;
+      this.lastCurrentState = payload.CurrentState || "";
+      msg.data = payload;
     } else if (
       msg.event === PIXEL_STREAM_EVENT.SELECT_MESH ||
       msg.event === PIXEL_STREAM_EVENT.CANCEL_SELECTED_MESH ||
@@ -537,6 +653,29 @@ class PixelStreamClient {
     return this.send(PIXEL_STREAM_EVENT.GET_CURRENT_STATE, "");
   }
 
+  sendSetGlobalView(isGlobalView) {
+    return this.send(PIXEL_STREAM_EVENT.SET_GLOBAL_VIEW, !!isGlobalView);
+  }
+
+  sendSetGlobalLevel(level) {
+    return this.send(PIXEL_STREAM_EVENT.SET_GLOBAL_LEVEL, unwrapQuoted(level));
+  }
+
+  sendSetRoamLevel(level) {
+    return this.send(PIXEL_STREAM_EVENT.SET_ROAM_LEVEL, unwrapQuoted(level));
+  }
+
+  sendSetStressMode(mode) {
+    return this.send(PIXEL_STREAM_EVENT.SET_STRESS_MODE, unwrapQuoted(mode));
+  }
+
+  sendSetStressWorkingCondition(condition) {
+    return this.send(
+      PIXEL_STREAM_EVENT.SET_STRESS_WORKING_CONDITION,
+      unwrapQuoted(condition)
+    );
+  }
+
   sendShowCase(modelNo) {
     const id = unwrapQuoted(modelNo);
     this.selectedMeshId = id;
@@ -579,6 +718,7 @@ export {
   normalizeMenuKey,
   normalizeMeshId,
   normalizeCurrentState,
+  normalizeCurrentStatePayload,
   getNodeMeshId,
   getPixelStreamUrl
 };

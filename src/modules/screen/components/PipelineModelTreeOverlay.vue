@@ -93,7 +93,8 @@ export default {
       this.sceneReady = !!ready;
       if (!this.sceneReady) return;
       const ps = this.$pixelStream;
-      if (ps.lastCurrentState) this.onReturnCurrentState(ps.lastCurrentState);
+      if (ps.lastCurrentStatePayload) this.onReturnCurrentState(ps.lastCurrentStatePayload);
+      else if (ps.lastCurrentState) this.onReturnCurrentState(ps.lastCurrentState);
       else if (ps.lastMenu) this.onSetMenu(ps.lastMenu);
     },
     onReturnCurrentState(data) {
