@@ -580,6 +580,8 @@ export const lang = {
   screen_tree_search: 'Enter pipeline number or system name',
   screen_admin_entry: 'Admin',
   screen_online_count: 'Online: {count}',
+  screen_online_prefix: 'Online: ',
+  screen_online_unit: '',
   screen_global_mode: 'Global',
   screen_roam_mode: 'Roam',
   screen_stress_analysis: 'Stress Analysis',

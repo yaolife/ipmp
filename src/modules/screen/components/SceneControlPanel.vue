@@ -3,7 +3,11 @@
     <div class="scene-toolbar">
       <div class="scene-toolbar-item scene-online">
         <i class="fa fa-user scene-online-icon"></i>
-        <span>{{ $t("lang.screen_online_count", { count: onlineUser }) }}</span>
+        <span class="scene-online-text">
+          <span>{{ $t("lang.screen_online_prefix") }}</span>
+          <span class="scene-online-count">{{ onlineUser }}</span>
+          <span v-if="onlineUnit" class="scene-online-unit">{{ onlineUnit }}</span>
+        </span>
       </div>
 
       <div
@@ -312,6 +316,9 @@ export default {
     currentFloor() {
       return this.isGlobalView ? this.globalLevel : this.roamLevel;
     },
+    onlineUnit() {
+      return this.$t("lang.screen_online_unit");
+    },
     legendItems() {
       const values = Array.isArray(this.stressThreshold)
         ? this.stressThreshold
@@ -542,6 +549,13 @@ export default {
 .scene-online-icon {
   color: #fff;
   font-size: 14px;
+}
+.scene-online-text {
+  display: inline-flex;
+  align-items: center;
+}
+.scene-online-unit {
+  margin-left: 5px;
 }
 .scene-stress-item,
 .scene-camera-item {

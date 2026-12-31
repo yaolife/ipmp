@@ -570,6 +570,8 @@ export const lang = {
     screen_tree_search: "请输入管道编号或模型名称搜索",
     screen_admin_entry: "后台管理",
     screen_online_count: "当前在线：{count}人",
+    screen_online_prefix: "当前在线：",
+    screen_online_unit: "人",
     screen_global_mode: "全局",
     screen_roam_mode: "漫游",
     screen_stress_analysis: "应力分析",
