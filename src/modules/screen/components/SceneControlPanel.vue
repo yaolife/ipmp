@@ -37,13 +37,13 @@
       </div>
 
       <div class="scene-toolbar-item scene-view-item">
+        <img class="scene-tool-icon is-view" :src="viewModeIcon" alt="" />
         <button
           type="button"
           class="scene-mode-tab"
           :class="{ active: isGlobalView }"
           @click="onSwitchMode(true)"
         >
-          <img class="scene-tool-icon is-view" :src="viewModeIcon" alt="" />
           <span>{{ $t("lang.screen_global_mode") }}</span>
         </button>
         <button
@@ -450,12 +450,14 @@ export default {
       if (!this.stressEnabled || this.stressMode === mode) return;
       this.stressMode = mode;
       this.$pixelStream.sendSetStressMode(mode);
+      this.$pixelStream.sendSwitchStressMode(this.stressMode, this.workingCondition);
     },
     onSelectCondition(condition) {
       this.conditionOpen = false;
       if (!this.stressEnabled) return;
       this.workingCondition = condition;
       this.$pixelStream.sendSetStressWorkingCondition(condition);
+      this.$pixelStream.sendSwitchStressMode(this.stressMode, this.workingCondition);
     },
     onSelectFloor(floor) {
       if (this.currentFloor === floor) return;
@@ -480,13 +482,13 @@ export default {
 <style lang="less" scoped>
 .scene-control {
   position: fixed;
-  top: 6.4%;
+  top: 7%;
   right: 0.7%;
   z-index: 4500;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: 6px;
   pointer-events: none;
   font-family: Microsoft YaHei, "PingFang SC", sans-serif;
   color: #ffffff;
@@ -520,12 +522,14 @@ export default {
 .scene-online {
   gap: 8px;
   padding: 0 12px;
-  color: #ffffff;
+  border: 0;
+  background: transparent;
+  color: #fff;
   font-size: 14px;
   white-space: nowrap;
 }
 .scene-online-icon {
-  color: #d7e7f2;
+  color: #fff;
   font-size: 14px;
 }
 .scene-stress-item {
@@ -546,26 +550,30 @@ export default {
   gap: 6px;
   border: 0;
   background: transparent;
-  color: #ffffff;
+  color: #a6bdce;
   font-size: 14px;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
   outline: none;
 }
 .scene-view-item {
-  padding: 0;
+  gap: 6px;
+  padding: 0 6px 0 8px;
   overflow: hidden;
 }
 .scene-mode-tab {
-  min-width: 72px;
-  color: rgba(255, 255, 255, 0.82);
+  min-width: 56px;
+  color: #a6bdce;
+  font-size: 14px;
+  font-weight: 500;
 }
 .scene-mode-tab.active {
   border: 1px solid #31536b;
   background: #5edbf7;
   box-shadow: 0 8px 24px 0 rgba(0, 10, 23, 0.22);
-  color: #0b2433;
-  font-weight: 700;
+  color: #a6bdce;
+  font-weight: 500;
 }
 .scene-admin-icon {
   display: block;
@@ -577,7 +585,9 @@ export default {
   display: flex;
   align-items: center;
   gap: 8px;
+  color: #5edbf7;
   font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
   user-select: none;
 }

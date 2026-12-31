@@ -29,6 +29,7 @@ export const PIXEL_STREAM_EVENT = {
   SET_ROAM_LEVEL: "SetRoamLevel",
   SET_STRESS_MODE: "SetStressMode",
   SET_STRESS_WORKING_CONDITION: "SetStressworkingCondition",
+  SWITCH_STRESS_MODE: "SwitchStressMode",
   UE_SWITCH_VIEW: "UESwitchView",
   ROAM_HEIGHT: "RoamHeight",
   RETURN_FACTORY: "ReturnFactory",
@@ -706,6 +707,13 @@ class PixelStreamClient {
       PIXEL_STREAM_EVENT.SET_STRESS_WORKING_CONDITION,
       unwrapQuoted(condition)
     );
+  }
+
+  sendSwitchStressMode(mode, workingCondition) {
+    return this.send(PIXEL_STREAM_EVENT.SWITCH_STRESS_MODE, {
+      mode: unwrapQuoted(mode),
+      workingCondition: unwrapQuoted(workingCondition)
+    });
   }
 
   sendReturnFactory() {
