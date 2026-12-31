@@ -27,13 +27,17 @@ export const PIXEL_STREAM_EVENT = {
   SET_GLOBAL_VIEW: "SetGlobalView",
   SET_GLOBAL_LEVEL: "SetGlobalLevel",
   SET_ROAM_LEVEL: "SetRoamLevel",
+  SWITCH_VIEW: "SwitchView",
+  SHOW_HEIGHT: "ShowHeight",
   SET_STRESS_MODE: "SetStressMode",
   SET_STRESS_WORKING_CONDITION: "SetStressworkingCondition",
   SWITCH_STRESS_MODE: "SwitchStressMode",
   UE_SWITCH_VIEW: "UESwitchView",
   ROAM_HEIGHT: "RoamHeight",
+  RETURN_STRESS_THRESHOLD: "ReturnStressThreshold",
   RETURN_FACTORY: "ReturnFactory",
   CAMERA: "Camera",
+  SHOW_CAMERA: "ShowCamera",
   /** 三维页结束入口 loading 后派发，供全局浮层门控显示。 */
   SCENE_LOADED: "sceneLoaded"
 };
@@ -294,6 +298,7 @@ class PixelStreamClient {
     this.lastCurrentStatePayload = null;
     this.lastUeSwitchView = "";
     this.lastRoamHeight = "";
+    this.lastStressThreshold = null;
     this.EVENTS = PIXEL_STREAM_EVENT;
     this.MENUS = PIXEL_STREAM_MENU;
     this.STATES = PIXEL_STREAM_STATE;
@@ -391,6 +396,19 @@ class PixelStreamClient {
       setTimeout(function() {
         try {
           handler(height);
+        } catch (e) {
+          console.error("[pixelStream] listener error:", e);
+        }
+      }, 0);
+    }
+    if (
+      event === PIXEL_STREAM_EVENT.RETURN_STRESS_THRESHOLD &&
+      Array.isArray(this.lastStressThreshold)
+    ) {
+      const threshold = this.lastStressThreshold.slice();
+      setTimeout(function() {
+        try {
+          handler(threshold);
         } catch (e) {
           console.error("[pixelStream] listener error:", e);
         }
@@ -496,6 +514,9 @@ class PixelStreamClient {
     } else if (msg.event === PIXEL_STREAM_EVENT.ROAM_HEIGHT) {
       msg.data = unwrapQuoted(msg.data);
       this.lastRoamHeight = msg.data;
+    } else if (msg.event === PIXEL_STREAM_EVENT.RETURN_STRESS_THRESHOLD) {
+      msg.data = normalizeThresholdList(msg.data);
+      this.lastStressThreshold = msg.data.slice();
     } else if (
       msg.event === PIXEL_STREAM_EVENT.SELECT_MESH ||
       msg.event === PIXEL_STREAM_EVENT.CANCEL_SELECTED_MESH ||
@@ -698,6 +719,19 @@ class PixelStreamClient {
     return this.send(PIXEL_STREAM_EVENT.SET_ROAM_LEVEL, unwrapQuoted(level));
   }
 
+  sendSwitchView(viewMode) {
+    const mode = unwrapQuoted(viewMode).toLowerCase() === "roam" ? "roam" : "global";
+    return this.send(PIXEL_STREAM_EVENT.SWITCH_VIEW, mode);
+  }
+
+  sendShowHeight(level, viewMode) {
+    const mode = unwrapQuoted(viewMode).toLowerCase() === "roam" ? "roam" : "global";
+    return this.send(PIXEL_STREAM_EVENT.SHOW_HEIGHT, {
+      level: unwrapQuoted(level),
+      viewMode: mode
+    });
+  }
+
   sendSetStressMode(mode) {
     return this.send(PIXEL_STREAM_EVENT.SET_STRESS_MODE, unwrapQuoted(mode));
   }
@@ -722,6 +756,10 @@ class PixelStreamClient {
 
   sendCamera() {
     return this.send(PIXEL_STREAM_EVENT.CAMERA, "");
+  }
+
+  sendShowCamera(visible) {
+    return this.send(PIXEL_STREAM_EVENT.SHOW_CAMERA, visible ? "true" : "false");
   }
 
   sendShowCase(modelNo) {
